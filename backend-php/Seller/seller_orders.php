@@ -8,8 +8,8 @@ use PDOException;
 use RuntimeException;
 use Throwable;
 
-require_once __DIR__ . '/../Backend/database.php';
-require_once __DIR__ . '/../Backend/Auth.php';
+require_once __DIR__ . '/../database.php';
+require_once __DIR__ . '/../Auth.php';
 require_once __DIR__ . '/inventory_Service.php';
 
 final class SellerOrderException extends RuntimeException

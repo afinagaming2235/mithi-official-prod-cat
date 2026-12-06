@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-require_once __DIR__ . '/../Backend/database.php';
+require_once __DIR__ . '/../database.php';
 require_once __DIR__ . '/AdminAuth.php';
 
 final class AdminRefundException extends RuntimeException
