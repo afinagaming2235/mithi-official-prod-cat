@@ -82,7 +82,7 @@ The Vite server on port 5173 forwards `/api/*` to the PHP server on port 8000 an
 
 These are not part of the current React request path; they are not silently substituted for the active endpoints:
 
-- Admin endpoints under `backend-php/Admin/` are backend-only; the React app has no Admin routes or client, as intended.
+- Admin endpoints under `backend-php/Admin/` are backend-only; the React app has no Admin routes or client, as intended. `Admin/seller_application.php` forwards to the shared seller-application controller, which enforces applicant/admin roles server-side.
 - `Seller/seller_application.php` is a separate approval workflow. Its customer-only application rules and database contract do not match the current direct Seller signup/business form, so it is not called by that form.
 - `Seller/inventory_api.php`, `Seller/seller_orders.php`, `Seller/seller_reports.php`, and `Seller/seller_notifcations.php` are separate endpoints; the active React Seller pages use `seller_inventory.php` instead.
 - `search.php` and `account_settings.php` are not called by the current UI. Search uses `product_listing.php?q=...`; account actions use `login.php`.
@@ -120,7 +120,7 @@ Point the backend to the same domain to avoid CORS.
 
 ```
 mithi-app/
-├── backend-php/           ← Existing PHP files (unchanged)
+├── backend-php/           ← PHP API endpoints and shared services
 │   ├── login.php
 │   ├── mithi.php
 │   ├── product_listing.php
