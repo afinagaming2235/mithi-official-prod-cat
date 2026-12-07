@@ -1,5 +1,5 @@
 import { useState, useId } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { authApi, cartApi, takePendingCart } from '../api/auth';
 import Toast from '../components/shared/Toast';
 
@@ -181,7 +181,7 @@ export default function LoginPage() {
 
       <main
         data-mode={mode}
-        className="relative my-auto w-full max-w-[75rem] grid gap-5 sm:gap-6 md:gap-8 lg:gap-12
+        className="relative my-auto w-full max-w-6xl grid gap-5 sm:gap-6 md:gap-8 lg:gap-12
                    md:grid-cols-[4fr_5fr] lg:grid-cols-2 bg-white rounded-[24px] sm:rounded-[32px]
                    border border-orange-100/60 shadow-card-glow p-4 sm:p-6 md:p-8 lg:p-11"
         style={{ '--tw-shadow': '0 30px 70px -10px rgba(235,110,40,0.38), 0 15px 35px -10px rgba(0,0,0,0.12)' }}
@@ -195,14 +195,16 @@ export default function LoginPage() {
           </div>
 
           <div className="relative z-20 p-4 sm:p-5 md:p-9 flex flex-col items-start w-fit max-w-full mx-auto">
-            <p className="brand-wordmark">Mithi</p>
+            <Link to="/home" className="login-home-brand" aria-label="Mithi home">
+              <span className="brand-wordmark">Mithi</span>
+            </Link>
             <p className="brand-tagline mt-1 md:mt-2">Tara na, Sis!</p>
           </div>
 
           <img
             src={logov4}
             alt="Mithi tarsier hugging a shopping bag"
-            className={`banner-art absolute z-10 h-auto max-w-none drop-shadow-xl left-1/2 -translate-x-1/2 bottom-0 w-[42%] sm:w-[58%] md:translate-x-0 md:left-[-4%] md:bottom-[3%] md:w-[122%] transition-all duration-300 ${mode === 'signup' ? 'opacity-0 translate-y-3 pointer-events-none' : 'opacity-100'}`}
+            className={`banner-art absolute z-10 h-auto max-w-none drop-shadow-xl left-1/2 -translate-x-1/2 bottom-0 w-[42%] sm:w-[58%] md:translate-x-0 md:left-[-4%] md:bottom-[-2%] md:w-[104%] transition-all duration-300 ${mode === 'signup' ? 'opacity-0 translate-y-3 pointer-events-none' : 'opacity-100'}`}
           />
           <img
             src={tarsier}

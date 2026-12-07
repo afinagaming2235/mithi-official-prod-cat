@@ -8,23 +8,88 @@ import cartIcon     from '../../assets/shared/Cart.svg';
 import wishlistIcon from '../../assets/shared/Wishlist.png';
 import searchIcon   from '../../assets/shared/SearchButton.png';
 import avatarImg    from '../../assets/shared/p.png';
-import homeIcon     from '../../assets/shared/Home Stuff.png';
-import techIcon     from '../../assets/shared/Tech Stuff.png';
-import accIcon      from '../../assets/shared/Accessories.png';
-import wellnessIcon from '../../assets/shared/Wellness.png';
+import regionalPin  from '../../assets/shared/regional-pin.png';
 
 const CATEGORIES = [
-  { key: 'home',        label: 'Home',        icon: homeIcon },
-  { key: 'electronics', label: 'Electronics', icon: techIcon },
-  { key: 'jewelry',     label: 'Jewelry',     icon: accIcon },
-  { key: 'wellness',    label: 'Wellness',    icon: wellnessIcon },
+  { key: 'home',        label: 'Home' },
+  { key: 'electronics', label: 'Electronics' },
+  { key: 'jewelry',     label: 'Jewelry' },
+  { key: 'wellness',    label: 'Wellness' },
 ];
 
 const peso = n => '₱' + Number(n).toLocaleString('en-PH', { minimumFractionDigits: 2 });
 
-function iconForCategory(category) {
+function CategoryIcon({ category }) {
   const searchText = `${category.slug || category.key || ''} ${category.name || category.label || ''}`.toLowerCase();
-  return CATEGORIES.find(item => searchText.includes(item.key) || searchText.includes(item.label.toLowerCase()))?.icon || accIcon;
+  let shape = 'bag';
+
+  if (/electron|tech|gadget|computer|phone/.test(searchText)) shape = 'electronics';
+  else if (/home|living|furniture|kitchen/.test(searchText)) shape = 'home';
+  else if (/jewel|accessor|watch/.test(searchText)) shape = 'jewelry';
+  else if (/beauty|cosmetic|makeup|skincare/.test(searchText)) shape = 'beauty';
+  else if (/wellness|health|skin|personal care/.test(searchText)) shape = 'wellness';
+  else if (/sport|outdoor|fitness/.test(searchText)) shape = 'sports';
+  else if (/fashion|apparel|clothing/.test(searchText)) shape = 'fashion';
+
+  return (
+    <svg
+      className="cat-icon"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+    >
+      {shape === 'electronics' && (
+        <>
+          <rect x="5" y="3" width="14" height="18" rx="2" />
+          <path d="M9 6h6m-4 12h2" />
+        </>
+      )}
+      {shape === 'home' && (
+        <>
+          <path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />
+        </>
+      )}
+      {shape === 'jewelry' && (
+        <>
+          <path d="M7 3h10l4 5-9 13L3 8z" />
+          <path d="M3 8h18M7 3l2 5 3 13 3-13 2-5" />
+        </>
+      )}
+      {shape === 'wellness' && (
+        <>
+          <path d="M20.5 3.5C12 4 6 8 6 14a6 6 0 0 0 6 6c6 0 10-6 8.5-16.5Z" />
+          <path d="M4 21c3-5 7-8 12-11" />
+        </>
+      )}
+      {shape === 'beauty' && (
+        <>
+          <path d="m12 3 2.1 6.9L21 12l-6.9 2.1L12 21l-2.1-6.9L3 12l6.9-2.1z" />
+          <path d="M19 3v3m1.5-1.5h-3M5 18v2m1-1H4" />
+        </>
+      )}
+      {shape === 'sports' && (
+        <>
+          <path d="M7 8v8m-3-6v4m16-4v4m-3-6v8M4 12h3m10 0h3m-10 0h4" />
+        </>
+      )}
+      {shape === 'fashion' && (
+        <>
+          <path d="m8 4 4 2 4-2 5 4-3 4-2-1v9H8v-9l-2 1-3-4z" />
+        </>
+      )}
+      {shape === 'bag' && (
+        <>
+          <path d="M5 8h14l1 13H4z" />
+          <path d="M9 8V6a3 3 0 0 1 6 0v2" />
+        </>
+      )}
+    </svg>
+  );
 }
 
 function readStoredUser() {
@@ -82,8 +147,12 @@ export default function Navbar({ cartCount = 0, username }) {
     : categoryItems.filter(category => visibleCategorySlugs.includes(category.slug || category.key));
   const selectedCategory = searchParams.get('category') || '';
   const isHome = location.pathname === '/' || location.pathname === '/home';
+  const isHomeSectionShortcut = isHome && (
+    location.hash === '#customer-service'
+    || (location.hash === '#top-products' && ['new', 'popular'].includes(searchParams.get('top') || ''))
+  );
   const isProfile = location.pathname === '/profile' || location.pathname === '/login';
-  const showBackButton = !isHome || location.search !== '' || location.hash !== '';
+  const showBackButton = !isHome || ((location.search !== '' || location.hash !== '') && !isHomeSectionShortcut);
 
   function goBack() {
     const historyIndex = window.history.state?.idx;
@@ -92,6 +161,16 @@ export default function Navbar({ cartCount = 0, username }) {
       return;
     }
     navigate('/home');
+  }
+
+  function navigateToHomeCategory(category) {
+    setMobileNavOpen(false);
+    navigate(`/home?top=${category}#top-products`);
+  }
+
+  function navigateToCustomerService() {
+    setMobileNavOpen(false);
+    navigate('/home#customer-service');
   }
 
   function openMobileCategories() {
@@ -343,7 +422,10 @@ export default function Navbar({ cartCount = 0, username }) {
                           ? toggleCategoryVisibility(slug)
                           : goCategory(cat)}
                       >
-                        <img className="cat-icon" src={iconForCategory(cat)} alt="" />
+                        <span className="cat-icon-wrap">
+                          <CategoryIcon category={cat} />
+                        </span>
+                        <span className="cat-pill-label">{label}</span>
                       </button>
                     );
                   })}
@@ -478,10 +560,20 @@ export default function Navbar({ cartCount = 0, username }) {
         ref={navRef}
       >
         <button type="button" className="nav-item" onClick={() => { setMobileNavOpen(false); navigate('/regional-finds'); }}>
-          Regional finds
+          <img className="nav-location-icon" src={regionalPin} alt="" />
+          <span>Regional Finds</span>
+        </button>
+        <button type="button" className="nav-item" onClick={() => navigateToHomeCategory('new')}>
+          New Arrivals
+        </button>
+        <button type="button" className="nav-item" onClick={() => navigateToHomeCategory('popular')}>
+          Top Products
         </button>
         <button type="button" className="nav-item" onClick={() => { setMobileNavOpen(false); navigate('/vouchers'); }}>
-          Vouchers
+          Vouchers &amp; Coupons
+        </button>
+        <button type="button" className="nav-item" onClick={navigateToCustomerService}>
+          Customer Service
         </button>
         <button type="button" className="nav-seller" onClick={() => { setMobileNavOpen(false); navigate(user ? '/profile' : '/login?mode=signup'); }}>
           <b>Sell Now!</b>
@@ -490,7 +582,7 @@ export default function Navbar({ cartCount = 0, username }) {
 
       {showBackButton && (
         <div className="page-back-row">
-          <button type="button" className="page-back-button" onClick={goBack}>
+          <button type="button" className="page-back-button auth-btn auth-login" onClick={goBack}>
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M19 12H5m0 0 7-7m-7 7 7 7" />
             </svg>

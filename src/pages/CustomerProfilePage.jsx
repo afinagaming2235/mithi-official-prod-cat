@@ -586,13 +586,6 @@ export default function CustomerProfilePage() {
       <Toast message={toast.message} type={toast.type} onClose={() => setToast({ message: '', type: 'info' })} />
 
       <main style={{ maxWidth: 1400, margin: '40px auto', padding: '0 clamp(14px,3vw,40px)' }}>
-        {/* Breadcrumbs */}
-        <nav aria-label="Breadcrumb" style={{ fontSize: 13, color: 'var(--muted)', marginBottom: 20 }}>
-          <a href="/home" style={{ color: 'var(--slate)', textDecoration: 'none' }}>Home</a>
-          <span style={{ margin: '0 8px' }}>&gt;</span>
-          <span style={{ color: 'var(--slate-d)', fontWeight: 600 }}>My Account</span>
-        </nav>
-
         <div className="profile-layout">
           {/* Main profile card */}
           {activeTab === 'settings' ? (
@@ -1064,14 +1057,6 @@ export function WishlistPage() {
       <Navbar />
       <Toast message={toast.message} type={toast.type} onClose={() => setToast({ message: '', type: 'info' })} />
       <main style={{ maxWidth: 1200, margin: '40px auto', padding: '0 clamp(14px,3vw,40px) 48px' }}>
-        <nav aria-label="Breadcrumb" style={{ fontSize: 13, color: 'var(--muted)', marginBottom: 18 }}>
-          <button type="button" onClick={() => navigate('/home')} style={{ border: 0, padding: 0, background: 'none', color: 'var(--slate)', cursor: 'pointer' }}>
-            Home
-          </button>
-          <span style={{ margin: '0 8px' }}>&gt;</span>
-          <span style={{ color: 'var(--slate-d)', fontWeight: 600 }}>Wishlist</span>
-        </nav>
-
         <h1 style={{ fontFamily: "'Montserrat Alternates', sans-serif", fontSize: 'clamp(26px,4vw,36px)', fontWeight: 900, color: 'var(--slate)', marginBottom: 6 }}>
           ❤️ My Wishlist
         </h1>

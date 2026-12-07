@@ -423,14 +423,6 @@ function ProductDetailPage() {
     const store = product.store_info || {};
     body = (
       <>
-        <nav aria-label="Breadcrumb" style={{ fontSize: 13, color: 'var(--muted)', marginBottom: 18 }}>
-          <Link to="/" style={{ color: 'var(--slate)', textDecoration: 'none' }}>Home</Link>
-          <span style={{ margin: '0 8px' }}>&gt;</span>
-          <span style={{ color: 'var(--muted)' }}>{product.category}</span>
-          <span style={{ margin: '0 8px' }}>&gt;</span>
-          <span style={{ color: 'var(--slate-d)', fontWeight: 600 }}>{product.name}</span>
-        </nav>
-
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))', gap: 22, alignItems: 'start' }}>
           <section style={{ background: '#fff', border: '1px solid #f0eade', borderRadius: 20, padding: 14, boxShadow: 'var(--shadow-sm)' }}>
             <div style={{ position: 'relative', aspectRatio: '1 / 1', borderRadius: 14, overflow: 'hidden', background: '#f0eade', display: 'grid', placeItems: 'center' }}>

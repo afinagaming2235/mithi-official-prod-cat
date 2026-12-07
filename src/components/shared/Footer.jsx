@@ -32,7 +32,7 @@ export default function Footer() {
         </nav>
 
         {/* Customer Service */}
-        <nav aria-label="Customer service">
+        <nav id="customer-service" className="customer-service-nav" aria-label="Customer service">
           <h3>Customer Service</h3>
           <ul>
             <li><Link to="/notifications">Help Center</Link></li>

@@ -195,7 +195,28 @@ export default function HomePage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const q = (searchParams.get('q') || '').trim();
   const categorySlug = (searchParams.get('category') || '').trim();
+  const requestedTopCategory = searchParams.get('top') || '';
+  const hasRequestedTopCategory = TOP_CATS.some(category => category.key === requestedTopCategory);
   const categoryName = categories.find(category => category.slug === categorySlug)?.name || categorySlug;
+
+  useEffect(() => {
+    const categoryIndex = TOP_CATS.findIndex(category => category.key === requestedTopCategory);
+    if (categoryIndex >= 0) setTopIdx(categoryIndex);
+  }, [requestedTopCategory]);
+
+  useEffect(() => {
+    const sectionId = location.hash.slice(1);
+    if (!['top-products', 'customer-service'].includes(sectionId)) return undefined;
+    if (!loaded || (sectionId === 'customer-service' && !flashLoaded)) return undefined;
+
+    const frameId = window.requestAnimationFrame(() => {
+      document.getElementById(sectionId)?.scrollIntoView({
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+        block: 'start',
+      });
+    });
+    return () => window.cancelAnimationFrame(frameId);
+  }, [location.hash, location.pathname, requestedTopCategory, loaded, flashLoaded]);
 
   useEffect(() => {
     if (q || categorySlug || location.hash) return undefined;
@@ -389,7 +410,7 @@ export default function HomePage() {
 
   /* Keep the carousel on categories that have products to show. */
   useEffect(() => {
-    if (!loaded) return undefined;
+    if (!loaded || hasRequestedTopCategory) return undefined;
     const topIndices = availableTopKey.split(',').map(Number);
     if (topIndices.length < 2) return undefined;
     const t = setInterval(() => setTopIdx(current => {
@@ -397,7 +418,7 @@ export default function HomePage() {
       return topIndices[(currentIndex + 1 + topIndices.length) % topIndices.length];
     }), 4000);
     return () => clearInterval(t);
-  }, [loaded, availableTopKey]);
+  }, [loaded, availableTopKey, hasRequestedTopCategory]);
 
   const sectionProducts = (() => {
     if (products.length === 0) return [];
@@ -517,12 +538,6 @@ export default function HomePage() {
             style={{ maxWidth: 1600, margin: '28px auto 60px', padding: '0 clamp(14px,3vw,40px)' }}
             aria-live="polite"
           >
-            <nav aria-label="Breadcrumb" style={{ fontSize: 13, color: 'var(--muted)', marginBottom: 10 }}>
-              <Link to="/" style={{ color: 'var(--slate)', textDecoration: 'none' }}>Home</Link>
-              <span style={{ margin: '0 8px' }}>&gt;</span>
-              <span style={{ color: 'var(--slate-d)', fontWeight: 600 }}>{categorySlug && !q ? 'Category' : 'Search'}</span>
-            </nav>
-
             <h1 style={{ fontFamily: "'Montserrat Alternates', sans-serif", fontSize: 'clamp(22px,3.4vw,32px)', fontWeight: 900, color: 'var(--slate)', margin: '0 0 4px' }}>
               {q
                 ? <>Search results for <span style={{ color: 'var(--orange)' }}>“{q}”</span></>
@@ -613,6 +628,7 @@ export default function HomePage() {
 
         {/* ── Top Products ── */}
         <section
+          id="top-products"
           className="products-section"
           style={{ '--g1': activeCat.g[0], '--g2': activeCat.g[1] }}
         >

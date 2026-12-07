@@ -67,12 +67,6 @@ export default function DeliveryStatusPage() {
       <Navbar />
       <Toast message={toast.message} type={toast.type} onClose={() => setToast({ message: '', type: 'info' })} />
       <main style={{ maxWidth: 1100, margin: '40px auto', padding: '0 clamp(14px,3vw,40px) 60px' }}>
-        <nav aria-label="Breadcrumb" style={{ fontSize: 13, color: 'var(--muted)', marginBottom: 18 }}>
-          <Link to="/" style={{ color: 'var(--slate)', textDecoration: 'none' }}>Home</Link>
-          <span style={{ margin: '0 8px' }}>&gt;</span>
-          <span style={{ color: 'var(--slate-d)', fontWeight: 600 }}>Delivery Status</span>
-        </nav>
-
         <h1 style={{ fontFamily: "'Montserrat Alternates', sans-serif", fontSize: 'clamp(26px,4vw,34px)', fontWeight: 900, color: 'var(--slate)', marginBottom: 24 }}>
           Delivery Status
         </h1>
