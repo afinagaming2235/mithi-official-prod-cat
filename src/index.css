@@ -290,15 +290,20 @@
     align-items: center;
     justify-content: center;
     gap: 10px;
-    border: 1px solid var(--orange-l);
+    border: 1px solid #e8dfcd;
     border-radius: 999px;
     padding: 0 20px;
-    background: #fffaf1;
+    background: #fff;
     color: var(--slate);
     font: 600 13px/1 'Montserrat', sans-serif;
     cursor: pointer;
+    transition: transform .2s, box-shadow .2s, background-color .2s, color .2s, border-color .2s;
   }
-  .page-back-button:hover { background: var(--orange-l); color: var(--orange-d); }
+  .page-back-button:hover {
+    color: var(--orange-d);
+    border-color: var(--orange);
+    box-shadow: 0 4px 10px rgba(74,86,101,.12);
+  }
   .page-back-button svg {
     width: 17px;
     height: 17px;
@@ -1046,6 +1051,138 @@
   .flash .arrow { margin-top: -10px; background: var(--orange); color: #fff; }
   .flash .arrow:hover { background: var(--orange-d); }
   .flash-empty { margin: 16px 0; color: var(--muted); font-size: 13px; }
+  .flash-personal-note { margin: 0 0 10px; color: var(--muted); font-size: 11px; }
+
+  .flash-sales-page {
+    max-width: 1600px;
+    margin: 0 auto;
+    padding: 24px clamp(14px, 3vw, 40px) 60px;
+  }
+  .flash-sales-heading {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 12px;
+  }
+  .flash-sales-heading h1 {
+    margin: 0;
+    color: var(--slate);
+    font: 900 clamp(26px, 4vw, 36px)/1.15 'Montserrat Alternates', sans-serif;
+  }
+  .flash-sales-heading p { margin: 8px 0 0; color: var(--muted); }
+  .flash-sales-eyebrow {
+    color: var(--orange-d) !important;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+  }
+  .flash-sales-count {
+    flex: none;
+    border-radius: 999px;
+    background: var(--orange-l);
+    padding: 7px 12px;
+    color: var(--orange-d);
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .flash-sales-personal-note { margin: 0 0 18px; color: var(--slate-d); font-size: 12px; }
+  .flash-sales-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    gap: 18px;
+  }
+  .flash-sales-card { position: relative; min-width: 0; }
+  .flash-sales-product-card {
+    display: flex;
+    width: 100%;
+    min-width: 0;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: #fff;
+    padding: 10px;
+    box-shadow: var(--shadow-sm);
+    text-align: left;
+    transition: transform .2s var(--ease), box-shadow .2s var(--ease);
+  }
+  .flash-sales-product-card:hover { transform: translateY(-3px); box-shadow: var(--shadow); }
+  .flash-sales-image {
+    display: grid;
+    width: 100%;
+    aspect-ratio: 1;
+    place-items: center;
+    overflow: hidden;
+    border-radius: 10px;
+    background: var(--cream-2);
+    color: var(--muted);
+    text-align: center;
+  }
+  .flash-sales-image img { width: 100%; height: 100%; object-fit: cover; }
+  .flash-sales-product-name {
+    display: -webkit-box;
+    min-height: 2.6em;
+    overflow: hidden;
+    color: var(--slate-d);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.3;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+  .flash-sales-prices { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; }
+  .flash-sales-prices strong { color: var(--orange-d); font-size: 15px; }
+  .flash-sales-prices del { color: var(--muted); font-size: 11px; }
+  .flash-sales-sold {
+    border-radius: 999px;
+    background: var(--slate-d);
+    padding: 3px 8px;
+    color: #fff;
+    font-size: 10px;
+    text-align: center;
+  }
+  .flash-sales-state {
+    margin: 16px 0;
+    border-radius: 16px;
+    background: #fff;
+    padding: 28px;
+    color: var(--muted);
+    text-align: center;
+  }
+  .flash-sales-state.is-error { color: #a33; }
+  .flash-sales-empty h2 { margin: 0; color: var(--slate); font-size: 20px; }
+  .flash-sales-empty p { margin: 8px 0 18px; }
+  .flash-sales-empty .buy { display: inline-flex; min-height: 44px; align-items: center; text-decoration: none; }
+  .flash-sales-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    margin-top: 28px;
+    color: var(--slate);
+    font-size: 13px;
+  }
+  .flash-sales-pagination button {
+    min-height: 40px;
+    border: 1px solid var(--orange-l);
+    border-radius: 999px;
+    background: #fffaf1;
+    padding: 0 16px;
+    color: var(--orange-d);
+    font-weight: 600;
+  }
+  @media (max-width: 640px) {
+    .flash-sales-heading { align-items: flex-start; }
+    .flash-sales-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .flash-sales-product-card { padding: 8px; }
+  }
+  @media (max-width: 340px) {
+    .flash-sales-grid { grid-template-columns: 1fr; }
+  }
+  .flash-sales-pagination button:disabled { cursor: not-allowed; opacity: .5; }
 
   .daily {
     --wave-h: clamp(70px, 10vw, 150px);
@@ -1123,7 +1260,7 @@
     grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 32px 18px;
     margin: 0 auto;
-    padding: 28px clamp(12px, 2.2vw, 28px) 10px;
+    padding: 28px clamp(12px, 2.2vw, 28px) 48px;
   }
   .discover-card {
     display: block;

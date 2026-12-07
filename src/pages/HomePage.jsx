@@ -4,6 +4,7 @@ import Navbar from '../components/shared/Navbar';
 import Footer from '../components/shared/Footer';
 import Toast  from '../components/shared/Toast';
 import { authApi, catalogApi } from '../api/auth';
+import { rankFlashSaleProducts, readRecentlyViewed, rememberViewed } from '../utils/flashSales';
 
 // Banner images
 import header1 from '../assets/home/HEADER1.png';
@@ -15,7 +16,6 @@ import tarsisPng  from '../assets/home/Tarsis.png';
 // Misc
 import leafDiscount from '../assets/home/Leaf Percent Discount.svg';
 
-const LAST_VIEWED_KEY = 'mithi_last_viewed';
 const HOME_PROMO_SEEN_KEY = 'mithi_home_promo_seen';
 
 /* ── Section tabs (design only; products come from the API) ─────────── */
@@ -32,24 +32,6 @@ function isBagProduct(item) {
   return /\b(?:bags?|backpacks?|totes?)\b/i.test(
     `${item.name || ''} ${item.category || ''} ${item.category_slug || ''}`
   );
-}
-
-function rememberViewed(item) {
-  try {
-    const entry = {
-      id: item.id,
-      name: item.name,
-      price: item.price,
-      image: item.image || null,
-      at: Date.now(),
-    };
-    const list = JSON.parse(localStorage.getItem(LAST_VIEWED_KEY) || '[]')
-      .filter(x => String(x.id) !== String(item.id));
-    list.unshift(entry);
-    localStorage.setItem(LAST_VIEWED_KEY, JSON.stringify(list.slice(0, 30)));
-  } catch {
-    /* storage unavailable — ignore */
-  }
 }
 
 /* ── Compact review line shared by product cards ────────────────────── */
@@ -192,11 +174,18 @@ export default function HomePage() {
   const [toast,    setToast]    = useState({ message: '', type: 'info' });
   const [promoDialogOpen, setPromoDialogOpen] = useState(false);
   const [products, setProducts] = useState([]);
+  const [saleProducts, setSaleProducts] = useState([]);
   const [categories, setCategories] = useState([]);
   const [wishlistIds, setWishlistIds] = useState(() => new Set());
+  const [userId, setUserId] = useState(null);
+  const [recentlyViewedIds, setRecentlyViewedIds] = useState(
+    () => readRecentlyViewed().map(item => String(item.id))
+  );
   const [wishlistBusyId, setWishlistBusyId] = useState(null);
   const [loaded,   setLoaded]   = useState(false);
   const [catalogError, setCatalogError] = useState('');
+  const [flashLoaded, setFlashLoaded] = useState(false);
+  const [flashError, setFlashError] = useState('');
   const [searchSort, setSearchSort] = useState('relevant');
   const flashRef = useRef(null);
   const promoDialogRef = useRef(null);
@@ -310,10 +299,39 @@ export default function HomePage() {
   }, [q, categorySlug]);
 
   useEffect(() => {
+    if (q || categorySlug) return undefined;
+
+    let cancelled = false;
+    setFlashLoaded(false);
+    setFlashError('');
+    catalogApi.products({
+      per_page: 60,
+      sort: 'popular',
+      availability: 'in_stock',
+      on_sale: '1',
+    })
+      .then(res => {
+        if (cancelled) return;
+        setSaleProducts(res.data || []);
+        setFlashLoaded(true);
+      })
+      .catch(error => {
+        if (cancelled) return;
+        setSaleProducts([]);
+        setFlashError(error.message || 'Flash sales are temporarily unavailable.');
+        setFlashLoaded(true);
+      });
+    return () => { cancelled = true; };
+  }, [q, categorySlug]);
+
+  useEffect(() => {
     let cancelled = false;
     authApi.profile()
       .then(res => {
         if (!cancelled) {
+          const currentUserId = res.user?.id ?? null;
+          setUserId(currentUserId);
+          setRecentlyViewedIds(readRecentlyViewed(currentUserId).map(item => String(item.id)));
           setWishlistIds(new Set((res.wishlist || []).map(item => String(item.product_id))));
         }
       })
@@ -406,15 +424,10 @@ export default function HomePage() {
     });
   }
 
-  const flashItems = products
-    .filter(p => p.sale_price && p.sale_price < p.base_price)
-    .sort((a, b) => (a.sale_price / a.base_price) - (b.sale_price / b.base_price))
-    .slice(0, 7)
-    .map(p => ({
-      ...p,
-      price: p.sale_price,
-      off: Math.round((1 - p.sale_price / p.base_price) * 100),
-    }));
+  const preferredFlashIds = new Set([...recentlyViewedIds, ...wishlistIds]);
+  const rankedFlashItems = rankFlashSaleProducts(saleProducts, preferredFlashIds);
+  const flashItems = rankedFlashItems.slice(0, 7);
+  const hasPersonalFlashItems = flashItems.some(item => preferredFlashIds.has(String(item.id)));
 
   const discoverItems = products.map(p => ({
     ...p,
@@ -480,7 +493,8 @@ export default function HomePage() {
   }, [flashIdx, flashItems.length]);
 
   function openProduct(item) {
-    rememberViewed(item);
+    rememberViewed(item, userId);
+    setRecentlyViewedIds(readRecentlyViewed(userId).map(viewed => String(viewed.id)));
     if (String(item.id).match(/^\d+$/)) {
       navigate(`/product/${item.id}`);
     } else {
@@ -580,13 +594,13 @@ export default function HomePage() {
             <img src={header1} alt="Get that bag, sis! Mithi banner" />
           </Link>
           <div className="side-promos">
-            <a
-              href="#flash-sale"
+            <Link
+              to="/flash-sales"
               className="promo-card"
               aria-label="Browse flash sale products"
             >
               <img src={header2} alt="11.11 Flash Sale" />
-            </a>
+            </Link>
             <Link
               to="/vouchers"
               className="promo-card"
@@ -630,15 +644,18 @@ export default function HomePage() {
 
         {/* ── Flash Sale ── */}
         <div className="flash-wrap" id="flash-sale">
-          <div className={`flash${loaded && flashItems.length === 0 ? ' is-empty' : ''}`}>
+          <div className={`flash${flashLoaded && flashItems.length === 0 ? ' is-empty' : ''}`}>
             <div className="flash-title">
               <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <img src={leafDiscount} alt="" style={{ width: 28 }} />
                 <span className="flash-text"><em>FLASH</em><span className="regular-sales"> SALES</span></span>
               </span>
-              <a href="#discover" className="see-all">See All ›</a>
+              <Link to="/flash-sales" className="see-all">See All ›</Link>
             </div>
 
+            {hasPersonalFlashItems && (
+              <p className="flash-personal-note">Picked from products you recently viewed or saved.</p>
+            )}
             <div className="carousel">
               <div
                 ref={flashRef}
@@ -655,9 +672,12 @@ export default function HomePage() {
                   />
                 ))}
               </div>
-              {loaded && flashItems.length === 0 && (
-                <p role={catalogError ? 'alert' : undefined} className="flash-empty">
-                  {catalogError || 'No discounted products are available right now.'}
+              {!flashLoaded && flashItems.length === 0 && (
+                <p className="flash-empty">Loading current offers…</p>
+              )}
+              {flashLoaded && flashItems.length === 0 && (
+                <p role={flashError ? 'alert' : undefined} className="flash-empty">
+                  {flashError || 'No discounted products are available right now.'}
                 </p>
               )}
             </div>

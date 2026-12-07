@@ -15,6 +15,7 @@ $excludeRegionsRaw = productListingParam('exclude_regions');
 $category = productListingParam('category');
 $sort = productListingParam('sort', 'newest');
 $availability = productListingParam('availability', 'all');
+$onSaleOnly = productListingParam('on_sale') === '1';
 $featuredOnly = productListingParam('featured') === '1';
 $productIdParam = productListingParam('id');
 $storeIdParam = productListingParam('store_id');
@@ -483,6 +484,9 @@ if (!$queryFailed) {
     }
     if ($featuredOnly) {
         $where[] = 'p.is_featured = 1';
+    }
+    if ($onSaleOnly) {
+        $where[] = 'p.sale_price IS NOT NULL AND p.sale_price > 0 AND p.sale_price < p.base_price';
     }
 
     $effectivePriceSql = '(CASE

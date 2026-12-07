@@ -7,6 +7,7 @@ import { catalogApi, cartApi, authApi, stagePendingCart } from './api/auth';
 import mithiLogo           from './assets/shared/mithi-circlelogo.png';
 import LoginPage            from './pages/LoginPage';
 import HomePage             from './pages/HomePage';
+import FlashSalesPage       from './pages/FlashSalesPage';
 import VouchersPage         from './pages/VouchersPage';
 import RegionalFindsPage    from './pages/RegionalFindsPage';
 import CartPage             from './pages/CartPage';
@@ -1040,6 +1041,7 @@ export default function App() {
       <Routes>
         <Route path="/"                 element={<HomePage />} />
         <Route path="/home"             element={<HomePage />} />
+        <Route path="/flash-sales"      element={<FlashSalesPage />} />
         <Route path="/login"            element={<LoginPage />} />
         <Route path="/product/:id"      element={<ProductDetailPage />} />
         <Route path="/shop/:id"         element={<ShopPage />} />
