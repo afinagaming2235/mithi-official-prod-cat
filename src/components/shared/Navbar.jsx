@@ -83,6 +83,16 @@ export default function Navbar({ cartCount = 0, username }) {
   const selectedCategory = searchParams.get('category') || '';
   const isHome = location.pathname === '/' || location.pathname === '/home';
   const isProfile = location.pathname === '/profile' || location.pathname === '/login';
+  const showBackButton = !isHome || location.search !== '' || location.hash !== '';
+
+  function goBack() {
+    const historyIndex = window.history.state?.idx;
+    if (typeof historyIndex === 'number' && historyIndex > 0) {
+      navigate(-1);
+      return;
+    }
+    navigate('/home');
+  }
 
   function openMobileCategories() {
     setMobileNavOpen(false);
@@ -477,6 +487,17 @@ export default function Navbar({ cartCount = 0, username }) {
           <b>Sell Now!</b>
         </button>
       </nav>
+
+      {showBackButton && (
+        <div className="page-back-row">
+          <button type="button" className="page-back-button" onClick={goBack}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M19 12H5m0 0 7-7m-7 7 7 7" />
+            </svg>
+            <span>Back</span>
+          </button>
+        </div>
+      )}
 
       <nav className="mobile-bottom-nav" aria-label="Mobile navigation">
         <Link to="/home" className={isHome ? 'active' : ''} aria-current={isHome ? 'page' : undefined}>

@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import Navbar from '../components/shared/Navbar';
 import Footer from '../components/shared/Footer';
 import Toast  from '../components/shared/Toast';
@@ -16,6 +16,7 @@ import tarsisPng  from '../assets/home/Tarsis.png';
 import leafDiscount from '../assets/home/Leaf Percent Discount.svg';
 
 const LAST_VIEWED_KEY = 'mithi_last_viewed';
+const HOME_PROMO_SEEN_KEY = 'mithi_home_promo_seen';
 
 /* ── Section tabs (design only; products come from the API) ─────────── */
 const TOP_CATS = [
@@ -26,6 +27,12 @@ const TOP_CATS = [
 ];
 
 const peso = n => '₱' + Number(n).toLocaleString('en-PH', { minimumFractionDigits: 2 });
+
+function isBagProduct(item) {
+  return /\b(?:bags?|backpacks?|totes?)\b/i.test(
+    `${item.name || ''} ${item.category || ''} ${item.category_slug || ''}`
+  );
+}
 
 function rememberViewed(item) {
   try {
@@ -183,6 +190,7 @@ export default function HomePage() {
   const [topIdx,   setTopIdx]   = useState(0);
   const [flashIdx, setFlashIdx] = useState(0);
   const [toast,    setToast]    = useState({ message: '', type: 'info' });
+  const [promoDialogOpen, setPromoDialogOpen] = useState(false);
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
   const [wishlistIds, setWishlistIds] = useState(() => new Set());
@@ -191,11 +199,74 @@ export default function HomePage() {
   const [catalogError, setCatalogError] = useState('');
   const [searchSort, setSearchSort] = useState('relevant');
   const flashRef = useRef(null);
+  const promoDialogRef = useRef(null);
+  const promoCloseRef = useRef(null);
   const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const q = (searchParams.get('q') || '').trim();
   const categorySlug = (searchParams.get('category') || '').trim();
   const categoryName = categories.find(category => category.slug === categorySlug)?.name || categorySlug;
+
+  useEffect(() => {
+    if (q || categorySlug || location.hash) return undefined;
+
+    try {
+      if (sessionStorage.getItem(HOME_PROMO_SEEN_KEY) === '1') return undefined;
+    } catch (error) {
+      console.error('Unable to check whether the home promotion was already shown.', error);
+    }
+
+    const timer = window.setTimeout(() => {
+      try {
+        sessionStorage.setItem(HOME_PROMO_SEEN_KEY, '1');
+      } catch (error) {
+        console.error('Unable to remember that the home promotion was shown.', error);
+      }
+      setPromoDialogOpen(true);
+    }, 1800);
+
+    return () => window.clearTimeout(timer);
+  }, [q, categorySlug, location.hash]);
+
+  useEffect(() => {
+    if (!promoDialogOpen) return undefined;
+
+    const previousFocus = document.activeElement;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    promoCloseRef.current?.focus();
+
+    function handleDialogKeyDown(event) {
+      if (event.key === 'Escape') {
+        setPromoDialogOpen(false);
+        return;
+      }
+      if (event.key !== 'Tab') return;
+
+      const focusable = Array.from(
+        promoDialogRef.current?.querySelectorAll('button:not([disabled]), a[href]') || []
+      );
+      if (focusable.length === 0) return;
+
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+
+    document.addEventListener('keydown', handleDialogKeyDown);
+    return () => {
+      document.removeEventListener('keydown', handleDialogKeyDown);
+      document.body.style.overflow = previousOverflow;
+      if (previousFocus instanceof HTMLElement) previousFocus.focus();
+    };
+  }, [promoDialogOpen]);
 
   const availableTopIndices = products.length === 0
     ? [0]
@@ -355,6 +426,12 @@ export default function HomePage() {
   const dailyPrice = dailyPick
     ? (dailyPick.sale_price && dailyPick.sale_price < dailyPick.base_price ? dailyPick.sale_price : dailyPick.base_price)
     : 0;
+  const promoBag = products.find(item =>
+    isBagProduct(item)
+    && Number(item.sale_price) > 0
+    && Number(item.sale_price) < Number(item.base_price)
+  ) || products.find(isBagProduct) || null;
+  const promoBagId = Number(promoBag?.id);
 
   const searchResults = (() => {
     const list = products.map(p => ({
@@ -493,12 +570,30 @@ export default function HomePage() {
         <>
         {/* ── Promo banners ── */}
         <section className="promos">
-          <div className="promo-card">
+          <Link
+            to={Number.isSafeInteger(promoBagId) && promoBagId > 0 ? `/product/${promoBagId}` : '/home?q=bag'}
+            className="promo-card"
+            aria-label={promoBag
+              ? `Shop ${promoBag.name}${Number(promoBag.sale_price) > 0 && Number(promoBag.sale_price) < Number(promoBag.base_price) ? ' on sale' : ''}`
+              : 'Browse bags'}
+          >
             <img src={header1} alt="Get that bag, sis! Mithi banner" />
-          </div>
+          </Link>
           <div className="side-promos">
-            <div className="promo-card"><img src={header2} alt="11.11 Flash Sale" /></div>
-            <div className="promo-card"><img src={header3} alt="Free and discounted shipping" /></div>
+            <a
+              href="#flash-sale"
+              className="promo-card"
+              aria-label="Browse flash sale products"
+            >
+              <img src={header2} alt="11.11 Flash Sale" />
+            </a>
+            <Link
+              to="/vouchers"
+              className="promo-card"
+              aria-label="Browse vouchers for shipping offers"
+            >
+              <img src={header3} alt="Free and discounted shipping" />
+            </Link>
           </div>
         </section>
 
@@ -534,7 +629,7 @@ export default function HomePage() {
         </section>
 
         {/* ── Flash Sale ── */}
-        <div className="flash-wrap">
+        <div className="flash-wrap" id="flash-sale">
           <div className={`flash${loaded && flashItems.length === 0 ? ' is-empty' : ''}`}>
             <div className="flash-title">
               <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -627,6 +722,58 @@ export default function HomePage() {
         </>
         )}
       </main>
+
+      {promoDialogOpen && (
+        <div
+          className="home-promo-backdrop"
+          onMouseDown={event => {
+            if (event.target === event.currentTarget) setPromoDialogOpen(false);
+          }}
+        >
+          <section
+            ref={promoDialogRef}
+            className="home-promo-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="home-promo-title"
+            aria-describedby="home-promo-description"
+          >
+            <button
+              ref={promoCloseRef}
+              type="button"
+              className="home-promo-close"
+              aria-label="Close promotion"
+              onClick={() => setPromoDialogOpen(false)}
+            >
+              <span aria-hidden="true">×</span>
+            </button>
+            <div className="home-promo-art" aria-hidden="true">
+              <img src={tarsisPng} alt="" />
+            </div>
+            <div className="home-promo-copy">
+              <p className="home-promo-eyebrow">A little something from Mithi</p>
+              <h2 id="home-promo-title">Find offers for your next order</h2>
+              <p id="home-promo-description">
+                Browse vouchers currently available on Mithi.
+              </p>
+              <Link
+                className="home-promo-action"
+                to="/vouchers"
+                onClick={() => setPromoDialogOpen(false)}
+              >
+                Explore vouchers
+              </Link>
+              <button
+                className="home-promo-dismiss"
+                type="button"
+                onClick={() => setPromoDialogOpen(false)}
+              >
+                Continue shopping
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
 
       <Footer />
     </>

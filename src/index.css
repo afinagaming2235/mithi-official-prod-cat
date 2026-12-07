@@ -278,6 +278,37 @@
   }
   .nav-item:hover { background: #fff; color: var(--orange); transform: translateY(-2px); box-shadow: 0 6px 12px rgba(0,0,0,.22); }
 
+  .page-back-row {
+    max-width: 1600px;
+    margin: 0 auto;
+    padding: 20px clamp(14px,3vw,40px) 0;
+  }
+  .page-back-button {
+    display: inline-flex;
+    min-width: 104px;
+    min-height: 44px;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    border: 1px solid var(--orange-l);
+    border-radius: 999px;
+    padding: 0 20px;
+    background: #fffaf1;
+    color: var(--slate);
+    font: 600 13px/1 'Montserrat', sans-serif;
+    cursor: pointer;
+  }
+  .page-back-button:hover { background: var(--orange-l); color: var(--orange-d); }
+  .page-back-button svg {
+    width: 17px;
+    height: 17px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
   .nav-seller {
     position: sticky; right: 0; z-index: 2;
     display: flex; align-items: center; gap: 8px; flex: none; margin-left: auto;
@@ -372,6 +403,106 @@
   .promo-card:hover img { transform: scale(1.05); }
 
   .side-promos { display: grid; grid-template-rows: 1fr 1fr; gap: 14px; min-height: 0; }
+
+  .home-promo-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    display: grid;
+    place-items: center;
+    padding: 16px;
+    background: rgba(26, 34, 43, .68);
+  }
+  .home-promo-dialog {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
+    width: min(760px, 100%);
+    max-height: min(90vh, 680px);
+    overflow: auto;
+    border: 1px solid rgba(255,255,255,.7);
+    border-radius: 24px;
+    background: #fffaf0;
+    box-shadow: 0 24px 80px rgba(0,0,0,.32);
+  }
+  .home-promo-close {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    z-index: 1;
+    display: grid;
+    width: 44px;
+    height: 44px;
+    place-items: center;
+    border: 1px solid rgba(63,76,91,.15);
+    border-radius: 50%;
+    background: #fff;
+    color: var(--slate);
+    font: 400 30px/1 system-ui, sans-serif;
+    cursor: pointer;
+  }
+  .home-promo-close:hover { background: #fff3dc; }
+  .home-promo-art {
+    display: grid;
+    min-height: 300px;
+    place-items: center;
+    overflow: hidden;
+    padding: 24px;
+    background: linear-gradient(145deg, #ffe7b5, #f3a12b);
+  }
+  .home-promo-art img {
+    display: block;
+    width: min(100%, 300px);
+    max-height: 380px;
+    object-fit: contain;
+    filter: drop-shadow(0 10px 12px rgba(112,66,12,.2));
+  }
+  .home-promo-copy {
+    align-self: center;
+    padding: clamp(28px, 5vw, 52px);
+  }
+  .home-promo-eyebrow {
+    margin: 0 0 12px;
+    color: var(--orange-d);
+    font: 700 12px/1.4 'Montserrat', sans-serif;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+  }
+  .home-promo-copy h2 {
+    margin: 0;
+    color: var(--slate);
+    font: 800 clamp(25px, 3.4vw, 36px)/1.15 'Montserrat Alternates', sans-serif;
+  }
+  .home-promo-copy > p:not(.home-promo-eyebrow) {
+    margin: 14px 0 22px;
+    color: var(--slate-d);
+    font: 400 15px/1.55 'Montserrat', sans-serif;
+  }
+  .home-promo-action,
+  .home-promo-dismiss {
+    display: flex;
+    width: 100%;
+    min-height: 48px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    font: 700 14px/1 'Montserrat', sans-serif;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .home-promo-action {
+    border: 0;
+    background: var(--orange);
+    color: #fff;
+  }
+  .home-promo-action:hover { background: var(--orange-d); }
+  .home-promo-dismiss {
+    margin-top: 8px;
+    border: 1px solid rgba(63,76,91,.2);
+    background: transparent;
+    color: var(--slate);
+  }
+  .home-promo-dismiss:hover { background: #fff; }
 
   /* flash sale */
   .flash-wrap { max-width: 1600px; margin: 0 auto; padding: 0 clamp(14px,3vw,40px) 40px; }
@@ -1036,6 +1167,11 @@
     .promos > .promo-card { aspect-ratio: 2.4 / 1; }
     .side-promos { grid-template-columns: 1fr 1fr; gap: 10px; }
     .side-promos .promo-card { aspect-ratio: 1.8 / 1; }
+    .home-promo-dialog { grid-template-columns: 1fr; width: min(480px, 100%); }
+    .home-promo-art { min-height: 150px; max-height: 190px; padding: 12px; }
+    .home-promo-art img { width: auto; height: 150px; max-height: 100%; }
+    .home-promo-copy { padding: 24px 22px; }
+    .home-promo-copy > p:not(.home-promo-eyebrow) { margin: 10px 0 16px; }
     .top-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .product-panel { padding: 14px 16px 20px; }
     .product-panel .category-prev, .flash .left { left: -12px; }
