@@ -198,7 +198,7 @@ export default function LoginPage() {
             <Link to="/home" className="login-home-brand" aria-label="Mithi home">
               <span className="brand-wordmark">Mithi</span>
             </Link>
-            <p className="brand-tagline mt-1 md:mt-2">Tara na, Sis!</p>
+            <p className="brand-tagline mt-1 md:mt-2">Product Catalog and Category Management System</p>
           </div>
 
           <img
