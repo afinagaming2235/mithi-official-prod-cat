@@ -1401,8 +1401,8 @@
       linear-gradient(180deg, #df8b17 0, #df8b17 50%, #f6e6c8 85%, #f8f5ed 100%) bottom / 100% calc(100% - var(--wave-h) + 1px) no-repeat;
     color: #fff;
   }
-  .daily-title { margin: 0 -4.348% 10px; line-height: 0; animation: dailyEnter .7s ease-out both; }
-  .daily-title svg { display: block; width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 3px 0 rgba(0, 0, 0, .1)); }
+  .daily-title { margin: 0 -2% 10px; line-height: 0; animation: dailyEnter .7s ease-out both; }
+  .daily-title svg { display: block; width: 104%; height: auto; overflow: visible; filter: drop-shadow(0 3px 0 rgba(0, 0, 0, .1)); margin-left: -2%; }
   .daily-title text { fill: #fff; font: 800 clamp(30px, 4.6vw, 66px) 'Montserrat', sans-serif; }
   .daily-content {
     display: grid;

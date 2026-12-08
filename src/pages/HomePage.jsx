@@ -87,17 +87,19 @@ function Thumb({ item, className = '' }) {
   const [failed, setFailed] = useState(false);
   const [fallbackFailed, setFallbackFailed] = useState(false);
   const name = String(item.name || '').toLowerCase();
-  const catalogPhoto = name.includes('safeguard soap')
+  const catalogPhoto = name.includes('safeguard')
     ? '/images/catalog/safeguard-soap.png'
-    : name.includes('kulay tubig')
-      ? '/images/catalog/watercolor-set.jpg'
-      : name.includes('acrylic paint')
-        ? '/images/catalog/acrylic-paint-set.jpg'
-        : name.includes('drawing set')
-          ? '/images/catalog/drawing-set.jpg'
-          : name.includes('marker set')
-            ? '/images/catalog/marker-set.jpg'
-            : '';
+    : name.includes('dove')
+      ? '/images/catalog/dove-soap.png'
+      : name.includes('kulay tubig')
+        ? '/images/catalog/watercolor-set.jpg'
+        : name.includes('acrylic paint')
+          ? '/images/catalog/acrylic-paint-set.jpg'
+          : name.includes('drawing set')
+            ? '/images/catalog/drawing-set.jpg'
+            : name.includes('marker')
+              ? '/images/catalog/marker-set.jpg'
+              : '';
 
   if (!item.image || failed) {
     const category = String(item.category || '').toLowerCase();
@@ -114,13 +116,13 @@ function Thumb({ item, className = '' }) {
       );
     }
 
-    const visual = name.includes('laptop')
+    const visual = name.includes('laptop') || name.includes('acer') || name.includes('aspire')
       ? { icon: '💻', label: 'Electronics', color: '#e6f0ff' }
-      : name.includes('5090') || name.includes('graphics')
+      : name.includes('5080') || name.includes('rtx') || name.includes('graphics')
         ? { icon: '🖥️', label: 'Graphics card', color: '#e9e7ff' }
-        : name.includes('bracelet')
+        : name.includes('bracelet') || name.includes('evil eye') || name.includes('friendship')
           ? { icon: '💎', label: 'Jewelry', color: '#fce9f2' }
-          : name.includes('soap') || name.includes('sabon') || name.includes('dawn') || name.includes('protector')
+          : name.includes('soap') || name.includes('safeguard') || name.includes('dove')
             ? { icon: '🧴', label: 'Personal care', color: '#e8f5ec' }
             : name.includes('paint') || name.includes('drawing') || name.includes('marker') || name.includes('kulay')
               ? { icon: '🎨', label: 'Art supplies', color: '#fff1dc' }
