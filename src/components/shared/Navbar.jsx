@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { authApi, catalogApi, cartApi } from '../../api/auth';
+import { CATEGORIES, findBackendCategory } from '../../utils/categories';
 
 // Images — Vite resolves these at build time
 import logoImg      from '../../assets/shared/mithi-circlelogo.png';
@@ -10,26 +11,25 @@ import searchIcon   from '../../assets/shared/SearchButton.png';
 import avatarImg    from '../../assets/shared/p.png';
 import regionalPin  from '../../assets/shared/regional-pin.png';
 
-const CATEGORIES = [
-  { key: 'home',        label: 'Home' },
-  { key: 'electronics', label: 'Electronics' },
-  { key: 'jewelry',     label: 'Jewelry' },
-  { key: 'wellness',    label: 'Wellness' },
-];
+const CATEGORY_PREFERENCES_KEY = 'mithi_visible_categories_v2';
 
 const peso = n => '₱' + Number(n).toLocaleString('en-PH', { minimumFractionDigits: 2 });
 
 function CategoryIcon({ category }) {
-  const searchText = `${category.slug || category.key || ''} ${category.name || category.label || ''}`.toLowerCase();
-  let shape = 'bag';
-
-  if (/electron|tech|gadget|computer|phone/.test(searchText)) shape = 'electronics';
-  else if (/home|living|furniture|kitchen/.test(searchText)) shape = 'home';
-  else if (/jewel|accessor|watch/.test(searchText)) shape = 'jewelry';
-  else if (/beauty|cosmetic|makeup|skincare/.test(searchText)) shape = 'beauty';
-  else if (/wellness|health|skin|personal care/.test(searchText)) shape = 'wellness';
-  else if (/sport|outdoor|fitness/.test(searchText)) shape = 'sports';
-  else if (/fashion|apparel|clothing/.test(searchText)) shape = 'fashion';
+  const shape = ({
+    electronics: 'electronics',
+    fashion: 'fashion',
+    'beauty-personal-care': 'beauty',
+    'home-living': 'home',
+    'groceries-food': 'groceries',
+    'health-wellness': 'wellness',
+    'sports-outdoor': 'sports',
+    'toys-kids-baby': 'toys',
+    automotive: 'automotive',
+    'books-media-education': 'books',
+    pets: 'pets',
+    services: 'services',
+  })[category.key] || 'bag';
 
   return (
     <svg
@@ -54,12 +54,6 @@ function CategoryIcon({ category }) {
           <path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />
         </>
       )}
-      {shape === 'jewelry' && (
-        <>
-          <path d="M7 3h10l4 5-9 13L3 8z" />
-          <path d="M3 8h18M7 3l2 5 3 13 3-13 2-5" />
-        </>
-      )}
       {shape === 'wellness' && (
         <>
           <path d="M20.5 3.5C12 4 6 8 6 14a6 6 0 0 0 6 6c6 0 10-6 8.5-16.5Z" />
@@ -82,6 +76,48 @@ function CategoryIcon({ category }) {
           <path d="m8 4 4 2 4-2 5 4-3 4-2-1v9H8v-9l-2 1-3-4z" />
         </>
       )}
+      {shape === 'groceries' && (
+        <>
+          <path d="M4 10h16l-1.5 10h-13z" />
+          <path d="M3 7l1 3m17-3-1 3M8 10l2 10m4-10-2 10m3-10 2 10" />
+          <path d="M7 7c.5-2 2-3 3.5-3S13 5 13 7m0 0c.5-2 2-3 3.5-3S20 5 20 7" />
+        </>
+      )}
+      {shape === 'toys' && (
+        <>
+          <circle cx="7.5" cy="6.5" r="2.5" />
+          <circle cx="16.5" cy="6.5" r="2.5" />
+          <circle cx="12" cy="11" r="6" />
+          <path d="M10 11h.01m4 0h.01m-3 2a1.5 1.5 0 0 0 2 0m-6 4c-2 1-3 2-3 4m12-4c2 1 3 2 3 4" />
+        </>
+      )}
+      {shape === 'automotive' && (
+        <>
+          <path d="m4 14 2-6h12l2 6v5h-2v-2H6v2H4z" />
+          <path d="m7 8 1-3h8l1 3M5 14h14m-12 2h.01m10 0h.01" />
+        </>
+      )}
+      {shape === 'books' && (
+        <>
+          <path d="M12 7c-2-2-5-3-9-2v13c4-1 7 0 9 2m0-13c2-2 5-3 9-2v13c-4-1-7 0-9 2z" />
+          <path d="M12 7v13m-5-11h2m5 0h3m-10 3h2m5 0h3" />
+        </>
+      )}
+      {shape === 'pets' && (
+        <>
+          <ellipse cx="12" cy="16" rx="4.5" ry="3.5" />
+          <circle cx="6.5" cy="10" r="2" />
+          <circle cx="10" cy="6.5" r="2" />
+          <circle cx="14" cy="6.5" r="2" />
+          <circle cx="17.5" cy="10" r="2" />
+        </>
+      )}
+      {shape === 'services' && (
+        <>
+          <rect x="3" y="8" width="18" height="12" rx="2" />
+          <path d="M9 8V5h6v3M3 13h18m-11 0v2h4v-2" />
+        </>
+      )}
       {shape === 'bag' && (
         <>
           <path d="M5 8h14l1 13H4z" />
@@ -102,7 +138,7 @@ function readStoredUser() {
 
 function readStoredCategorySlugs() {
   try {
-    const stored = localStorage.getItem('mithi_visible_categories');
+    const stored = localStorage.getItem(CATEGORY_PREFERENCES_KEY);
     if (!stored) return null;
     const categories = JSON.parse(stored);
     return Array.isArray(categories) && categories.every(category => typeof category === 'string')
@@ -139,20 +175,28 @@ export default function Navbar({ cartCount = 0, username }) {
   const term = query.trim();
   const showSuggest = suggestOpen && term.length >= 2;
   const count = cartCount > 0 ? cartCount : liveCount;
-  const categoryItems = categories.length
-    ? categories
-    : CATEGORIES.map(({ key, label }) => ({ key, label, slug: key, name: label }));
+  const categoryItems = CATEGORIES.map(definition => {
+    const category = findBackendCategory(categories, definition);
+    return {
+      ...(category || {}),
+      key: definition.key,
+      label: definition.label,
+      name: definition.label,
+      slug: category?.slug || definition.fallbackSlug || definition.key,
+    };
+  });
   const visibleCategoryItems = visibleCategorySlugs === null
     ? categoryItems
-    : categoryItems.filter(category => visibleCategorySlugs.includes(category.slug || category.key));
+    : categoryItems.filter(category => visibleCategorySlugs.includes(category.key));
   const selectedCategory = searchParams.get('category') || '';
   const isHome = location.pathname === '/' || location.pathname === '/home';
   const isHomeSectionShortcut = isHome && (
     location.hash === '#customer-service'
-    || (location.hash === '#top-products' && ['new', 'popular'].includes(searchParams.get('top') || ''))
+    || (location.hash === '#top-products' && ['new', 'popular', 'regional'].includes(searchParams.get('top') || ''))
   );
   const isProfile = location.pathname === '/profile' || location.pathname === '/login';
-  const showBackButton = !isHome || ((location.search !== '' || location.hash !== '') && !isHomeSectionShortcut);
+  const showBackButton = location.pathname !== '/notifications'
+    && (!isHome || ((location.search !== '' || location.hash !== '') && !isHomeSectionShortcut));
 
   function goBack() {
     const historyIndex = window.history.state?.idx;
@@ -344,13 +388,13 @@ export default function Navbar({ cartCount = 0, username }) {
 
   function toggleCategoryVisibility(slug) {
     const currentlyVisible = visibleCategorySlugs === null
-      ? categoryItems.map(category => category.slug || category.key)
+      ? categoryItems.map(category => category.key)
       : visibleCategorySlugs;
     const nextVisible = currentlyVisible.includes(slug)
       ? currentlyVisible.filter(categorySlug => categorySlug !== slug)
       : [...currentlyVisible, slug];
     try {
-      localStorage.setItem('mithi_visible_categories', JSON.stringify(nextVisible));
+      localStorage.setItem(CATEGORY_PREFERENCES_KEY, JSON.stringify(nextVisible));
       setVisibleCategorySlugs(nextVisible);
       setCategoryPreferenceError('');
     } catch (error) {
@@ -403,8 +447,9 @@ export default function Navbar({ cartCount = 0, username }) {
                 <div className="cat-pills">
                   {(categoryEditMode ? categoryItems : visibleCategoryItems).map(cat => {
                     const slug = cat.slug || cat.key;
+                    const categoryKey = cat.key || slug;
                     const label = cat.name || cat.label;
-                    const isVisible = visibleCategorySlugs === null || visibleCategorySlugs.includes(slug);
+                    const isVisible = visibleCategorySlugs === null || visibleCategorySlugs.includes(categoryKey);
                     return (
                       <button
                         key={slug}
@@ -419,7 +464,7 @@ export default function Navbar({ cartCount = 0, username }) {
                           ? `${isVisible ? 'Hide' : 'Show'} ${label}`
                           : label}
                         onClick={() => categoryEditMode
-                          ? toggleCategoryVisibility(slug)
+                          ? toggleCategoryVisibility(categoryKey)
                           : goCategory(cat)}
                       >
                         <span className="cat-icon-wrap">
@@ -559,7 +604,7 @@ export default function Navbar({ cartCount = 0, username }) {
         aria-label="Main"
         ref={navRef}
       >
-        <button type="button" className="nav-item" onClick={() => { setMobileNavOpen(false); navigate('/regional-finds'); }}>
+        <button type="button" className="nav-item" onClick={() => navigateToHomeCategory('regional')}>
           <img className="nav-location-icon" src={regionalPin} alt="" />
           <span>Regional Finds</span>
         </button>

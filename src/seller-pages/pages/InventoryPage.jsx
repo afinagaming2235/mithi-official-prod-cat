@@ -4,6 +4,7 @@ import Icon from '../components/Icon';
 import { peso } from '../hooks/sellerData';
 import { pill } from '../hooks/useSeller';
 import { sellerApi } from '../../api/auth';
+import { getCategoryLabel } from '../../utils/categories';
 
 const labelStyle = { display: 'block', marginBottom: 6, color: 'var(--muted-foreground)', fontSize: 12, fontWeight: 600 };
 const overlayStyle = {
@@ -258,7 +259,7 @@ export default function InventoryPage() {
                     <span style={labelStyle}>Category</span>
                     <select className="control" required value={editForm.categoryId} onChange={(event) => setEditForm({ ...editForm, categoryId: event.target.value })}>
                       <option value="" disabled>Choose a category</option>
-                      {editCategories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
+                      {editCategories.map((category) => <option key={category.id} value={category.id}>{getCategoryLabel(category)}</option>)}
                     </select>
                   </label>
                   <label style={{ gridColumn: '1 / -1' }}>

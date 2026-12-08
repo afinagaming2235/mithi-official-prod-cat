@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, useCallback } from 'react
 import SellerShell from '../components/SellerShell';
 import Icon from '../components/Icon';
 import { sellerApi } from '../../api/auth';
+import { getCategoryLabel } from '../../utils/categories';
 import {
   applyErrors as formsApplyErrors,
   fillSelect,
@@ -356,7 +357,7 @@ export default function AddProductPage() {
     sellerApi.categories().then(({ data }) => {
       fillSelect(category, data.map((item) => ({
         value: String(item.id),
-        label: item.name,
+        label: getCategoryLabel(item),
       })), 'Choose a category');
     }).catch((error) => {
       if (bannerRef.current) {

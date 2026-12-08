@@ -16,6 +16,7 @@ import CheckoutPage         from './pages/CheckoutPage';
 import DeliveryStatusPage   from './pages/DeliveryStatusPage';
 import PurchaseHistoryPage  from './pages/PurchaseHistoryPage';
 import NotificationsPage    from './pages/NotificationsPage';
+import HelpCenterPage       from './pages/HelpCenterPage';
 import LastViewedPage       from './pages/LastViewedPage';
 import './seller/seller.css';
 import SellerLoginPage   from './seller-pages/pages/LoginPage';
@@ -75,7 +76,7 @@ const POLICIES = [
     sections: [
       { id: 'eligibility', title: 'Return Eligibility', body: 'You may request a return within 7 days of delivery if an item arrives damaged, defective, or noticeably different from its listing.' },
       { id: 'refunds', title: 'Refund Processing', body: 'Approved refunds go back to your original payment method within 5–10 working days.' },
-      { id: 'requests', title: 'Requesting Help', body: 'Open a request from Purchase History or message us through Notifications.' },
+      { id: 'requests', title: 'Requesting Help', body: 'Visit the Help Center for guidance on order issues and return eligibility.' },
     ],
   },
 ];
@@ -1027,6 +1028,43 @@ function ShopPage() {
   );
 }
 
+function RequireCustomerAccount({ children }) {
+  const navigate = useNavigate();
+  const [status, setStatus] = useState('checking');
+
+  useEffect(() => {
+    let active = true;
+    authApi.profile()
+      .then(result => {
+        if (!active) return;
+        if (!result?.user) {
+          navigate('/login?mode=signup', { replace: true });
+          return;
+        }
+        setStatus('authenticated');
+      })
+      .catch(error => {
+        if (!active) return;
+        if (error.status === 401) {
+          navigate('/login?mode=signup', { replace: true });
+          return;
+        }
+        console.error('Unable to verify access to this page.', error);
+        setStatus('error');
+      });
+
+    return () => { active = false; };
+  }, [navigate]);
+
+  if (status === 'checking') {
+    return <main className="min-h-dvh grid place-items-center p-6 text-center text-[#475467]" role="status">Checking your account…</main>;
+  }
+  if (status === 'error') {
+    return <main className="min-h-dvh grid place-items-center p-6 text-center text-[#475467]" role="alert">Unable to verify your account. Please try again later.</main>;
+  }
+  return children;
+}
+
 export default function App() {
   return (
     <>
@@ -1038,8 +1076,8 @@ export default function App() {
         <Route path="/product/:id"      element={<ProductDetailPage />} />
         <Route path="/shop/:id"         element={<ShopPage />} />
         <Route path="/terms"            element={<TermsPage />} />
-        <Route path="/vouchers"         element={<VouchersPage />} />
-        <Route path="/regional-finds"   element={<RegionalFindsPage />} />
+        <Route path="/vouchers"         element={<RequireCustomerAccount><VouchersPage /></RequireCustomerAccount>} />
+        <Route path="/regional-finds"   element={<RequireCustomerAccount><RegionalFindsPage /></RequireCustomerAccount>} />
         <Route path="/cart"             element={<CartPage />} />
         <Route path="/checkout"         element={<CheckoutPage />} />
         <Route path="/profile"          element={<CustomerProfilePage />} />
@@ -1047,6 +1085,7 @@ export default function App() {
         <Route path="/delivery-status"  element={<DeliveryStatusPage />} />
         <Route path="/purchase-history" element={<PurchaseHistoryPage />} />
         <Route path="/notifications"    element={<NotificationsPage />} />
+        <Route path="/help-center"     element={<HelpCenterPage />} />
         <Route path="/last-viewed"      element={<LastViewedPage />} />
         <Route path="/seller/login"            element={<SellerLoginPage />} />
         <Route path="/seller/signup"           element={<SignupPage />} />

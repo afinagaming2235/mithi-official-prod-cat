@@ -174,21 +174,21 @@ export default function LoginPage() {
 
   /* ── render ── */
   return (
-    <div className="login-page min-h-dvh flex p-3 sm:p-4 md:p-8">
+    <div className="login-page min-h-dvh flex">
       <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
 
       <Toast message={toast.message} type={toast.type} onClose={clearToast} />
 
       <main
         data-mode={mode}
-        className="relative my-auto w-full max-w-6xl grid gap-5 sm:gap-6 md:gap-8 lg:gap-12
-                   md:grid-cols-[4fr_5fr] lg:grid-cols-2 bg-white rounded-[24px] sm:rounded-[32px]
-                   border border-orange-100/60 shadow-card-glow p-4 sm:p-6 md:p-8 lg:p-11"
+        className="relative my-auto w-full max-w-[1080px] grid gap-5 sm:gap-6 md:gap-6 lg:gap-8
+                   md:grid-cols-[4fr_5fr] lg:grid-cols-[0.95fr_1.05fr] bg-white rounded-[24px] sm:rounded-[32px]
+                   border border-orange-100/60 shadow-card-glow p-4 sm:p-6 md:px-6 md:py-4 lg:px-7 lg:py-4"
         style={{ '--tw-shadow': '0 30px 70px -10px rgba(235,110,40,0.38), 0 15px 35px -10px rgba(0,0,0,0.12)' }}
       >
         {/* ── LEFT: Banner ── */}
-        <section className="banner relative min-h-[170px] sm:min-h-[220px] md:min-h-[35rem] lg:min-h-[43.75rem]" style={{ containerType:'inline-size' }}>
-          <div className="banner-surface absolute inset-0 rounded-2xl sm:rounded-3xl overflow-hidden" aria-hidden="true">
+        <section className="banner relative min-h-[170px] sm:min-h-[220px] md:min-h-[35rem] lg:min-h-[33rem]" style={{ containerType:'inline-size' }}>
+          <div className="banner-surface absolute inset-0 rounded-2xl sm:rounded-3xl lg:rounded-[32px] overflow-hidden" aria-hidden="true">
             <img src={bannerVineTop}    alt="" className="absolute inset-0 w-full h-full object-cover" />
             <img src={bannerVineBottom} alt="" className="absolute inset-x-0 bottom-0 w-full h-auto" />
             <img src={bannerShadow}     alt="" className={`banner-shadow absolute bottom-0 left-1/2 -translate-x-1/2 w-[60%] md:bottom-[-1%] md:w-[80%] brightness-[0.8] transition-opacity duration-300 ${mode === 'signup' ? 'opacity-0' : 'opacity-100'}`} />
@@ -204,13 +204,13 @@ export default function LoginPage() {
           <img
             src={logov4}
             alt="Mithi tarsier hugging a shopping bag"
-            className={`banner-art absolute z-10 h-auto max-w-none drop-shadow-xl left-1/2 -translate-x-1/2 bottom-0 w-[42%] sm:w-[58%] md:translate-x-0 md:left-[-4%] md:bottom-[-2%] md:w-[104%] transition-all duration-300 ${mode === 'signup' ? 'opacity-0 translate-y-3 pointer-events-none' : 'opacity-100'}`}
+            className={`banner-art absolute z-10 h-auto max-w-none drop-shadow-xl left-1/2 -translate-x-1/2 bottom-0 w-[42%] sm:w-[58%] md:bottom-[-2%] md:w-[110%] lg:left-[54.5%] lg:w-[120%] transition-all duration-300 ${mode === 'signup' ? 'opacity-0 translate-y-3 pointer-events-none' : 'opacity-100'}`}
           />
           <img
             src={tarsier}
             alt=""
             aria-hidden="true"
-            className={`banner-art absolute z-10 h-auto max-w-none drop-shadow-xl left-1/2 -translate-x-1/2 bottom-0 w-[34%] sm:w-[44%] md:translate-x-0 md:left-[-6%] md:w-[110%] transition-all duration-300 ${mode === 'login' ? 'opacity-0 translate-y-3 pointer-events-none' : 'opacity-100'}`}
+            className={`banner-art absolute z-10 h-auto max-w-none drop-shadow-xl left-1/2 -translate-x-1/2 bottom-0 w-[34%] sm:w-[44%] md:translate-x-0 md:left-[2%] md:bottom-0 md:w-[96%] transition-all duration-300 ${mode === 'login' ? 'opacity-0 translate-y-3 pointer-events-none' : 'opacity-100'}`}
           />
         </section>
 
@@ -227,7 +227,7 @@ export default function LoginPage() {
                 Welcome back! We are thrilled to see you again and help you pick up right where you left off.
               </p>
 
-              <form className="space-y-4" noValidate onSubmit={handleLogin}>
+              <form className="space-y-5" noValidate onSubmit={handleLogin}>
                 <TextField
                   id="email" label="Your Email or Username" placeholder="name@example.com or username"
                   autoComplete="username" value={loginEmail} onChange={e => setLoginEmail(e.target.value)}
@@ -240,6 +240,10 @@ export default function LoginPage() {
                   <button type="button" className="inline-flex items-center min-h-[44px] text-[#475467] underline font-medium hover:text-orange-600">
                     Forgot your Password?
                   </button>
+                  <label className="inline-flex items-center gap-2 min-h-[44px] cursor-pointer select-none text-[#475467]">
+                    <input type="checkbox" className="check" />
+                    <span>Remember me?</span>
+                  </label>
                 </div>
                 <button type="submit" className="btn-primary" disabled={loginLoading}>
                   <span>{loginLoading ? 'Logging in…' : 'Login'}</span>

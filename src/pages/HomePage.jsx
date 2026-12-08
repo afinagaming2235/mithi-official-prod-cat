@@ -4,6 +4,7 @@ import Navbar from '../components/shared/Navbar';
 import Footer from '../components/shared/Footer';
 import Toast  from '../components/shared/Toast';
 import { authApi, catalogApi } from '../api/auth';
+import { getCategoryLabel } from '../utils/categories';
 import { rankFlashSaleProducts, readRecentlyViewed, rememberViewed } from '../utils/flashSales';
 
 // Banner images
@@ -178,6 +179,7 @@ export default function HomePage() {
   const [categories, setCategories] = useState([]);
   const [wishlistIds, setWishlistIds] = useState(() => new Set());
   const [userId, setUserId] = useState(null);
+  const [authStatus, setAuthStatus] = useState('checking');
   const [recentlyViewedIds, setRecentlyViewedIds] = useState(
     () => readRecentlyViewed().map(item => String(item.id))
   );
@@ -197,7 +199,7 @@ export default function HomePage() {
   const categorySlug = (searchParams.get('category') || '').trim();
   const requestedTopCategory = searchParams.get('top') || '';
   const hasRequestedTopCategory = TOP_CATS.some(category => category.key === requestedTopCategory);
-  const categoryName = categories.find(category => category.slug === categorySlug)?.name || categorySlug;
+  const categoryName = getCategoryLabel(categories.find(category => category.slug === categorySlug) || categorySlug);
 
   useEffect(() => {
     const categoryIndex = TOP_CATS.findIndex(category => category.key === requestedTopCategory);
@@ -206,7 +208,14 @@ export default function HomePage() {
 
   useEffect(() => {
     const sectionId = location.hash.slice(1);
-    if (!['top-products', 'customer-service'].includes(sectionId)) return undefined;
+    if (!['top-products', 'customer-service', 'discover'].includes(sectionId)) return undefined;
+    if (sectionId === 'discover') {
+      if (authStatus === 'unauthenticated') {
+        navigate('/login?mode=signup', { replace: true });
+        return undefined;
+      }
+      if (authStatus !== 'authenticated') return undefined;
+    }
     if (!loaded || (sectionId === 'customer-service' && !flashLoaded)) return undefined;
 
     const frameId = window.requestAnimationFrame(() => {
@@ -216,7 +225,7 @@ export default function HomePage() {
       });
     });
     return () => window.cancelAnimationFrame(frameId);
-  }, [location.hash, location.pathname, requestedTopCategory, loaded, flashLoaded]);
+  }, [location.hash, location.pathname, requestedTopCategory, loaded, flashLoaded, authStatus, navigate]);
 
   useEffect(() => {
     if (q || categorySlug || location.hash) return undefined;
@@ -349,17 +358,21 @@ export default function HomePage() {
     let cancelled = false;
     authApi.profile()
       .then(res => {
-        if (!cancelled) {
-          const currentUserId = res.user?.id ?? null;
-          setUserId(currentUserId);
-          setRecentlyViewedIds(readRecentlyViewed(currentUserId).map(item => String(item.id)));
-          setWishlistIds(new Set((res.wishlist || []).map(item => String(item.product_id))));
-        }
+        if (cancelled) return;
+        const currentUserId = res.user?.id ?? null;
+        setAuthStatus(res.user ? 'authenticated' : 'unauthenticated');
+        setUserId(currentUserId);
+        setRecentlyViewedIds(readRecentlyViewed(currentUserId).map(item => String(item.id)));
+        setWishlistIds(new Set((res.wishlist || []).map(item => String(item.product_id))));
       })
       .catch(error => {
-        if (!cancelled && error.status !== 401) {
-          setToast({ message: error.message || 'Could not load your wishlist.', type: 'error' });
+        if (cancelled) return;
+        if (error.status === 401) {
+          setAuthStatus('unauthenticated');
+          return;
         }
+        setAuthStatus('error');
+        setToast({ message: error.message || 'Could not verify your account.', type: 'error' });
       });
     return () => { cancelled = true; };
   }, []);
@@ -527,6 +540,14 @@ export default function HomePage() {
     if (dailyPick) openProduct(dailyPick);
   }
 
+  function openAllProducts() {
+    if (authStatus === 'authenticated') {
+      navigate(`${location.pathname}${location.search}#discover`);
+    } else if (authStatus === 'unauthenticated') {
+      navigate('/login?mode=signup');
+    }
+  }
+
   return (
     <>
       <Navbar />
@@ -634,7 +655,17 @@ export default function HomePage() {
         >
           <h1>{activeCat.title}</h1>
           <div className="product-panel">
-            <div className="panel-top"><a href="#discover" className="see-all">See All ›</a></div>
+            <div className="panel-top">
+              <button
+                type="button"
+                className="see-all"
+                aria-label={`See all ${activeCat.title}`}
+                disabled={authStatus === 'checking' || authStatus === 'error'}
+                onClick={openAllProducts}
+              >
+                See All ›
+              </button>
+            </div>
             <button type="button" className="arrow category-prev" aria-label="Previous category" onClick={() => moveTopCategory(-1)}>‹</button>
             <div className="top-cards" aria-live="polite">
               {sectionProducts.length === 0 ? (
@@ -737,24 +768,28 @@ export default function HomePage() {
         </div>
 
         {/* ── Daily Discover ── */}
-        <h2 className="discover-title" id="discover">DAILY DISCOVER,<span className="sis"> SIS!</span></h2>
-        <section className="discover-grid" aria-live="polite">
-          {loaded && discoverItems.length === 0 && (
-            <p role={catalogError ? 'alert' : undefined} style={{ color: 'var(--muted)', gridColumn: '1/-1', textAlign: 'center' }}>
-              {catalogError || 'No products are available yet. Check back soon for seller listings.'}
-            </p>
-          )}
-          {discoverItems.map(item => (
-            <DiscoverCard
-              key={item.id}
-              item={item}
-              onOpen={openProduct}
-              isWishlisted={wishlistIds.has(String(item.id))}
-              wishlistBusy={wishlistBusyId === String(item.id)}
-              onWishlist={() => toggleWishlist(item)}
-            />
-          ))}
-        </section>
+        {authStatus === 'authenticated' && (
+          <>
+            <h2 className="discover-title" id="discover">DAILY DISCOVER,<span className="sis"> SIS!</span></h2>
+            <section className="discover-grid" aria-live="polite">
+              {loaded && discoverItems.length === 0 && (
+                <p role={catalogError ? 'alert' : undefined} style={{ color: 'var(--muted)', gridColumn: '1/-1', textAlign: 'center' }}>
+                  {catalogError || 'No products are available yet. Check back soon for seller listings.'}
+                </p>
+              )}
+              {discoverItems.map(item => (
+                <DiscoverCard
+                  key={item.id}
+                  item={item}
+                  onOpen={openProduct}
+                  isWishlisted={wishlistIds.has(String(item.id))}
+                  wishlistBusy={wishlistBusyId === String(item.id)}
+                  onWishlist={() => toggleWishlist(item)}
+                />
+              ))}
+            </section>
+          </>
+        )}
         </>
         )}
       </main>
