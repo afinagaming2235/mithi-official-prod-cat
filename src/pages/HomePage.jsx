@@ -85,10 +85,59 @@ function TopCard({ item, onOpen, isWishlisted, wishlistBusy, onWishlist }) {
 /* ── Product thumb (falls back to the item name when no image) ──────── */
 function Thumb({ item, className = '' }) {
   const [failed, setFailed] = useState(false);
+  const [fallbackFailed, setFallbackFailed] = useState(false);
+  const name = String(item.name || '').toLowerCase();
+  const catalogPhoto = name.includes('safeguard soap')
+    ? '/images/catalog/safeguard-soap.png'
+    : name.includes('kulay tubig')
+      ? '/images/catalog/watercolor-set.jpg'
+      : name.includes('acrylic paint')
+        ? '/images/catalog/acrylic-paint-set.jpg'
+        : name.includes('drawing set')
+          ? '/images/catalog/drawing-set.jpg'
+          : name.includes('marker set')
+            ? '/images/catalog/marker-set.jpg'
+            : '';
+
   if (!item.image || failed) {
+    const category = String(item.category || '').toLowerCase();
+    if (catalogPhoto && !fallbackFailed) {
+      return (
+        <img
+          src={catalogPhoto}
+          alt={item.name}
+          loading="lazy"
+          className={className}
+          style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+          onError={() => setFallbackFailed(true)}
+        />
+      );
+    }
+
+    const visual = name.includes('laptop')
+      ? { icon: '💻', label: 'Electronics', color: '#e6f0ff' }
+      : name.includes('5090') || name.includes('graphics')
+        ? { icon: '🖥️', label: 'Graphics card', color: '#e9e7ff' }
+        : name.includes('bracelet')
+          ? { icon: '💎', label: 'Jewelry', color: '#fce9f2' }
+          : name.includes('soap') || name.includes('sabon') || name.includes('dawn') || name.includes('protector')
+            ? { icon: '🧴', label: 'Personal care', color: '#e8f5ec' }
+            : name.includes('paint') || name.includes('drawing') || name.includes('marker') || name.includes('kulay')
+              ? { icon: '🎨', label: 'Art supplies', color: '#fff1dc' }
+              : category.includes('electronic')
+                ? { icon: '🔌', label: 'Electronics', color: '#e6f0ff' }
+                : category.includes('beauty') || category.includes('wellness')
+                  ? { icon: '✨', label: 'Beauty & wellness', color: '#fce9f2' }
+                  : { icon: '🛍️', label: category || 'Product', color: '#f5f0e6' };
+
     return (
-      <span style={{ fontSize: 11, color: '#8b969f', textAlign: 'center', padding: '0 4px' }}>
-        {item.name}
+      <span
+        className="product-image-fallback"
+        aria-hidden="true"
+        style={{ background: `linear-gradient(145deg, ${visual.color}, #fff 78%)` }}
+      >
+        <span className="product-image-fallback-icon">{visual.icon}</span>
+        <span className="product-image-fallback-label">{visual.label}</span>
       </span>
     );
   }
