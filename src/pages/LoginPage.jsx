@@ -123,6 +123,18 @@ export default function LoginPage() {
       const res = await authApi.login(loginEmail, loginPw);
       try { localStorage.setItem('mithi_user', JSON.stringify(res.user || {})); } catch { /* storage full */ }
 
+      const role = String(res.user?.role || '').toLowerCase();
+      if (role === 'admin') {
+        showToast('Welcome, Admin!', 'success');
+        setTimeout(() => navigate('/admin/dashboard'), 500);
+        return;
+      }
+      if (role === 'seller') {
+        showToast(`Welcome back, ${res.user.name}!`, 'success');
+        setTimeout(() => navigate('/seller/dashboard'), 500);
+        return;
+      }
+
       const pending = takePendingCart();
       if (pending) {
         try {

@@ -127,6 +127,43 @@ export const authApi = {
     request('/login.php', { method: 'POST', body: { action: 'store_message', store_id: storeId, message } }),
 };
 
+export const adminApi = {
+  csrf: () => request('/Admin/admin_login.php?action=csrf'),
+  session: () => request('/Admin/admin_login.php?action=session'),
+  logout: async () => {
+    const csrfResponse = await adminApi.csrf();
+    const csrfToken = csrfResponse.data?.csrf_token;
+    return request('/Admin/admin_login.php', {
+      method: 'POST',
+      body: { action: 'logout' },
+      headers: { 'X-CSRF-TOKEN': csrfToken },
+    });
+  },
+  dashboard: (params = {}) => {
+    const qs = new URLSearchParams(
+      Object.fromEntries(Object.entries(params).filter(([, value]) => value !== '' && value != null))
+    ).toString();
+    return request(`/Admin/admin_dashboard.php${qs ? `?${qs}` : ''}`);
+  },
+  catalog: (params = {}) => {
+    const qs = new URLSearchParams(
+      Object.fromEntries(Object.entries({ action: 'products', ...params }).filter(([, value]) => value !== '' && value != null))
+    ).toString();
+    return request(`/Admin/catalog_api.php?${qs}`);
+  },
+  categories: () => request('/Admin/catalog_api.php?action=categories'),
+  stores: () => request('/Admin/catalog_api.php?action=stores'),
+  catalogMutation: async (body) => {
+    const csrfResponse = await request('/Admin/catalog_api.php?action=csrf');
+    const csrfToken = csrfResponse.data?.csrf_token;
+    return request('/Admin/catalog_api.php', {
+      method: 'POST',
+      body: { ...body, csrf_token: csrfToken },
+      headers: { 'X-CSRF-TOKEN': csrfToken },
+    });
+  },
+};
+
 export const sellerApi = {
   store: () => request('/Seller/seller_inventory.php?action=store', { method: 'GET' }),
   csrf: () => request('/Seller/seller_inventory.php?action=csrf', { method: 'GET' }),

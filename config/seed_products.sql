@@ -14,8 +14,13 @@ USE mithi_v2;
 -- First, create a demo user if not exists (password: 'password123' - bcrypt hash)
 -- Backend schema uses: name, email, password_hash, phone, role
 INSERT INTO users (name, email, password_hash, phone, role) VALUES
-('Demo Seller', 'demo_seller@mithi.com', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', '09171234567', 'seller')
-ON DUPLICATE KEY UPDATE email='demo_seller@mithi.com';
+('Demo Seller', 'demo_seller@mithi.com', '$2y$12$ZnkZzfAQ6qqodvI3sR3cX..CYXdkZs6/QrQ.wgoPqlaWi2EBkD7a2', '09171234567', 'seller')
+ON DUPLICATE KEY UPDATE
+    name=VALUES(name),
+    password_hash=VALUES(password_hash),
+    phone=VALUES(phone),
+    role=VALUES(role),
+    status='active';
 
 SET @user_id = (SELECT id FROM users WHERE email = 'demo_seller@mithi.com' LIMIT 1);
 

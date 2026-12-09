@@ -164,8 +164,10 @@ if (!$queryFailed && $storeIdParam !== '') {
             'image' => $row['image'],
         ], $productsStmt->fetchAll());
 
+        $reviewerName = Database::userNameExpression($pdo, 'u');
         $reviewsStmt = $pdo->prepare("
-            SELECT r.id, r.rating, r.comment, r.created_at, u.name AS reviewer,
+            SELECT r.id, r.rating, r.comment, r.created_at,
+                   {$reviewerName} AS reviewer,
                    p.id AS product_id, p.name AS product_name
             FROM reviews r
             INNER JOIN products p ON p.id = r.product_id
@@ -289,8 +291,10 @@ if (!$queryFailed && $productIdParam !== '') {
             'stock' => (int) $row['stock'],
         ], $variantStmt->fetchAll());
 
+        $reviewerName = Database::userNameExpression($pdo, 'u');
         $reviewStmt = $pdo->prepare("
-            SELECT r.id, r.rating, r.comment, r.created_at, u.name AS reviewer
+            SELECT r.id, r.rating, r.comment, r.created_at,
+                   {$reviewerName} AS reviewer
             FROM reviews r
             INNER JOIN users u ON u.id = r.user_id
             WHERE r.product_id = :id
@@ -415,10 +419,11 @@ if (!$queryFailed && $productIdParam !== '') {
 if (!$queryFailed) {
     try {
         $categories = $pdo->query(
-            'SELECT id, name, slug FROM categories WHERE is_active = 1 ORDER BY sort_order ASC, name ASC'
+            'SELECT id, parent_id, name, slug FROM categories WHERE is_active = 1 ORDER BY parent_id ASC, sort_order ASC, name ASC'
         )->fetchAll();
         $categories = array_map(static fn(array $row): array => [
             'id' => (int) $row['id'],
+            'parent_id' => $row['parent_id'] !== null ? (int) $row['parent_id'] : null,
             'name' => $row['name'],
             'slug' => $row['slug'],
         ], $categories);
@@ -469,17 +474,23 @@ if (!$queryFailed) {
         foreach ($excludedRegions as $index => $excludedRegion) {
             $parameter = 'excluded_region_' . $index;
             $excludedPlaceholders[] = ':' . $parameter;
-            $params[$parameter] = mb_strtolower($excludedRegion);
+            $params[$parameter] = strtolower($excludedRegion);
         }
         $where[] = "COALESCE(LOWER(TRIM(s.region)), '') NOT IN (" . implode(', ', $excludedPlaceholders) . ')';
     }
     if ($category !== '') {
         if (ctype_digit($category)) {
-            $where[] = 'p.category_id = :category_id';
+            $where[] = '(p.category_id = :category_id OR p.category_id IN (
+                SELECT subcategory.id FROM categories subcategory WHERE subcategory.parent_id = :category_parent_id
+            ))';
             $params['category_id'] = (int) $category;
+            $params['category_parent_id'] = (int) $category;
         } else {
-            $where[] = 'c.slug = :category_slug';
+            $where[] = '(c.slug = :category_slug OR c.parent_id = (
+                SELECT parent_category.id FROM categories parent_category WHERE parent_category.slug = :category_parent_slug
+            ))';
             $params['category_slug'] = $category;
+            $params['category_parent_slug'] = $category;
         }
     }
     if ($featuredOnly) {

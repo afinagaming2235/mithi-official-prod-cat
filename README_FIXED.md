@@ -77,6 +77,13 @@ Start MySQL:
 - **XAMPP:** Open Control Panel → Start MySQL
 - **Command line:** `C:\xampp\mysql\bin\mysqld.exe`
 
+### Use a shared TiDB database
+Each collaborator must configure their own ignored `backend-php/.env.local` (or `.env`) with the database connection values. The backend loads `.env.local` first, while process-level environment variables take precedence. Do not commit or send these files through Git. The backend uses the bundled `backend-php/certs/isrgrootx1.pem` certificate and verifies TLS for remote database hosts.
+
+Enable the OpenSSL extension in the active PHP `php.ini` (for example, uncomment `extension=openssl`) and restart the PHP server so PHP can establish the required TLS connection.
+
+In TiDB Cloud, allow the collaborators' public IP addresses and use a database account scoped to `mithi_v2` with only the permissions the app needs. Avoid sharing the cluster root account.
+
 ### Error: Still shows HTTP 404/502
 1. Check backend terminal shows: `Development Server started`
 2. Test: `curl http://localhost:8000/test.php`

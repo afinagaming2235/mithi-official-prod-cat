@@ -8,6 +8,7 @@ import mithiLogo           from './assets/shared/mithi-circlelogo.png';
 import LoginPage            from './pages/LoginPage';
 import HomePage             from './pages/HomePage';
 import FlashSalesPage       from './pages/FlashSalesPage';
+import ProductCollectionPage from './pages/ProductCollectionPage';
 import VouchersPage         from './pages/VouchersPage';
 import RegionalFindsPage    from './pages/RegionalFindsPage';
 import CartPage             from './pages/CartPage';
@@ -30,6 +31,11 @@ import AddProductPage    from './seller-pages/pages/AddProductPage';
 import OrdersPage        from './seller-pages/pages/OrdersPage';
 import SellerNotificationsPage from './seller-pages/pages/NotificationsPage';
 import ReportsPage       from './seller-pages/pages/ReportsPage';
+import {
+  AdminDashboardPage,
+  AdminCatalogPage,
+  RequireAdmin,
+} from './admin/AdminPages';
 
 const POLICIES = [
   {
@@ -80,6 +86,22 @@ const POLICIES = [
     ],
   },
 ];
+
+function ScrollToTop() {
+  const { hash, key } = useLocation();
+
+  useEffect(() => {
+    const frame = window.requestAnimationFrame(() => {
+      const target = hash ? document.getElementById(hash.slice(1)) : null;
+      if (target) target.scrollIntoView();
+      else window.scrollTo({ top: 0, left: 0 });
+    });
+
+    return () => window.cancelAnimationFrame(frame);
+  }, [hash, key]);
+
+  return null;
+}
 
 function TermsPage() {
   const { hash } = useLocation();
@@ -1068,6 +1090,7 @@ function RequireCustomerAccount({ children }) {
 export default function App() {
   return (
     <>
+      <ScrollToTop />
       <Routes>
         <Route path="/"                 element={<HomePage />} />
         <Route path="/home"             element={<HomePage />} />
@@ -1077,7 +1100,9 @@ export default function App() {
         <Route path="/shop/:id"         element={<ShopPage />} />
         <Route path="/terms"            element={<TermsPage />} />
         <Route path="/vouchers"         element={<RequireCustomerAccount><VouchersPage /></RequireCustomerAccount>} />
-        <Route path="/regional-finds"   element={<RequireCustomerAccount><RegionalFindsPage /></RequireCustomerAccount>} />
+        <Route path="/regional-finds"   element={<RegionalFindsPage />} />
+        <Route path="/top-products"     element={<ProductCollectionPage collection="popular" />} />
+        <Route path="/new-arrivals"     element={<ProductCollectionPage collection="new" />} />
         <Route path="/cart"             element={<CartPage />} />
         <Route path="/checkout"         element={<CheckoutPage />} />
         <Route path="/profile"          element={<CustomerProfilePage />} />
@@ -1098,6 +1123,9 @@ export default function App() {
         <Route path="/seller/orders"           element={<OrdersPage />} />
         <Route path="/seller/notifications"    element={<SellerNotificationsPage />} />
         <Route path="/seller/reports"          element={<ReportsPage />} />
+        <Route path="/admin/login"             element={<Navigate to="/login" replace />} />
+        <Route path="/admin/dashboard"         element={<RequireAdmin><AdminDashboardPage /></RequireAdmin>} />
+        <Route path="/admin/catalog"           element={<RequireAdmin><AdminCatalogPage /></RequireAdmin>} />
         <Route path="*"                 element={<Navigate to="/" replace />} />
       </Routes>
     </>

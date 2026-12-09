@@ -108,12 +108,12 @@ final class AdminAuthService
             throw new AdminAuthException(401, 'Please log in first.');
         }
 
+        $nameExpression = Database::userNameExpression($this->database, 'u');
         $query = $this->database->prepare("
-            SELECT u.user_ID, u.user_Email, u.user_Password, u.user_Role, u.user_Status,
-                   a.admin_ID, a.admin_Status
-            FROM USERS u
-            INNER JOIN ADMINS a ON a.user_ID = u.user_ID
-            WHERE u.user_ID = :user_id
+            SELECT u.id, {$nameExpression} AS name,
+                   u.email, u.password_hash, u.role, u.status
+            FROM users u
+            WHERE u.id = :user_id
             LIMIT 1
         ");
         $query->execute(['user_id' => $userId]);
@@ -123,17 +123,13 @@ final class AdminAuthService
         }
 
         $user = new AdminUser(
-            (int) $row['user_ID'],
-            (string) $row['user_Email'],
-            (string) $row['user_Password'],
-            (string) $row['user_Role'],
-            (string) $row['user_Status']
+            (int) $row['id'],
+            (string) $row['email'],
+            (string) $row['password_hash'],
+            (string) $row['role'],
+            (string) $row['status']
         );
-        if (
-            !$user->hasRequiredRole()
-            || !$user->isActive()
-            || strtoupper(trim((string) $row['admin_Status'])) !== 'ACTIVE'
-        ) {
+        if (!$user->hasRequiredRole() || !$user->isActive()) {
             throw new AdminAuthException(403, 'Admin privileges are inactive or restricted.');
         }
 
@@ -141,7 +137,8 @@ final class AdminAuthService
             'user_ID' => $user->getId(),
             'user_Email' => $user->getEmail(),
             'user_Role' => strtolower($user->getRole()),
-            'admin_ID' => (int) $row['admin_ID'],
+            'name' => (string) $row['name'],
+            'admin_ID' => (int) $row['id'],
         ];
     }
 

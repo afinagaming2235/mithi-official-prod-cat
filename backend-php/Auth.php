@@ -190,8 +190,11 @@ final class AuthService
     {
         $keys = $this->throttleKeys($identifier);
         $this->assertNotRateLimited($keys);
+        $nameExpression = Database::userNameExpression($this->database);
         $query = $this->database->prepare(
-            'SELECT id, name, email, password_hash, LOWER(role) AS role, LOWER(status) AS account_status FROM users WHERE email = :email LIMIT 1'
+            "SELECT id, {$nameExpression} AS name,
+                    email, password_hash, LOWER(role) AS role, LOWER(status) AS account_status
+             FROM users WHERE email = :email LIMIT 1"
         );
         $query->execute(['email' => $identifier]);
         $user = $query->fetch();
@@ -220,16 +223,32 @@ final class AuthService
     {
         try {
             $this->database->beginTransaction();
-            $insertUser = $this->database->prepare(
-                "INSERT INTO users (name, email, password_hash, phone, role) VALUES (:name, :email, :password_hash, :phone, :role)"
-            );
-            $insertUser->execute([
-                'name' => $firstName . ' ' . $lastName,
-                'email' => $email,
-                'password_hash' => password_hash($password, PASSWORD_DEFAULT),
-                'phone' => $phone,
-                'role' => $role,
-            ]);
+            if (Database::hasSeparateUserName($this->database)) {
+                $insertUser = $this->database->prepare(
+                    'INSERT INTO users (first_name, last_name, email, password_hash, phone, role)
+                     VALUES (:first_name, :last_name, :email, :password_hash, :phone, :role)'
+                );
+                $insertUser->execute([
+                    'first_name' => $firstName,
+                    'last_name' => $lastName,
+                    'email' => $email,
+                    'password_hash' => password_hash($password, PASSWORD_DEFAULT),
+                    'phone' => $phone,
+                    'role' => $role,
+                ]);
+            } else {
+                $insertUser = $this->database->prepare(
+                    'INSERT INTO users (name, email, password_hash, phone, role)
+                     VALUES (:name, :email, :password_hash, :phone, :role)'
+                );
+                $insertUser->execute([
+                    'name' => trim($firstName . ' ' . $lastName),
+                    'email' => $email,
+                    'password_hash' => password_hash($password, PASSWORD_DEFAULT),
+                    'phone' => $phone,
+                    'role' => $role,
+                ]);
+            }
             $this->database->commit();
         } catch (Throwable $error) {
             if ($this->database->inTransaction()) {
@@ -475,8 +494,18 @@ final class LoginController extends ApiController
             if ($name === null) {
                 throw new ApiException(422, 'Enter a name using letters only (up to 50 characters).');
             }
-            $database->prepare('UPDATE users SET name = :name WHERE id = :id')
-                ->execute(['name' => $name, 'id' => $userId]);
+            if (Database::hasSeparateUserName($database)) {
+                $nameParts = preg_split('/\s+/', $name, 2);
+                $database->prepare('UPDATE users SET first_name = :first_name, last_name = :last_name WHERE id = :id')
+                    ->execute([
+                        'first_name' => $nameParts[0] ?? $name,
+                        'last_name' => $nameParts[1] ?? '',
+                        'id' => $userId,
+                    ]);
+            } else {
+                $database->prepare('UPDATE users SET name = :name WHERE id = :id')
+                    ->execute(['name' => $name, 'id' => $userId]);
+            }
             $payload = $this->profilePayload($database, (int) $userId);
             $payload['message'] = 'Profile updated.';
             return new ApiResult(200, $payload);
@@ -640,9 +669,11 @@ final class LoginController extends ApiController
     private function profilePayload(PDO $database, int $userId): array
     {
         Database::ensureProfileImage($database);
+        $nameExpression = Database::userNameExpression($database);
         $query = $database->prepare(
-            'SELECT id, name, email, phone, profile_image_url, LOWER(role) AS role, created_at
-             FROM users WHERE id = :id LIMIT 1'
+            "SELECT id, {$nameExpression} AS name,
+                    email, phone, profile_image_url, LOWER(role) AS role, created_at
+             FROM users WHERE id = :id LIMIT 1"
         );
         $query->execute(['id' => $userId]);
         $user = $query->fetch();
@@ -776,7 +807,8 @@ final class LoginController extends ApiController
         if ($message === '' || mb_strlen($message) > 1000) {
             throw new ApiException(422, 'Message must be between 1 and 1000 characters.');
         }
-        $senderQuery = $database->prepare('SELECT name FROM users WHERE id = :id LIMIT 1');
+        $nameExpression = Database::userNameExpression($database);
+        $senderQuery = $database->prepare("SELECT {$nameExpression} FROM users WHERE id = :id LIMIT 1");
         $senderQuery->execute(['id' => $userId]);
         $senderName = (string) $senderQuery->fetchColumn();
         $database->prepare(
@@ -825,7 +857,8 @@ final class LoginController extends ApiController
             $database->prepare('UPDATE users SET phone = :phone WHERE id = :id')
                 ->execute(['phone' => $phone, 'id' => $userId]);
 
-            $nameQuery = $database->prepare('SELECT name FROM users WHERE id = :id LIMIT 1');
+            $nameExpression = Database::userNameExpression($database);
+            $nameQuery = $database->prepare("SELECT {$nameExpression} FROM users WHERE id = :id LIMIT 1");
             $nameQuery->execute(['id' => $userId]);
             $fullName = (string) $nameQuery->fetchColumn();
 

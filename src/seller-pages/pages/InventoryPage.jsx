@@ -104,10 +104,16 @@ export default function InventoryPage() {
               stock: String(product.quantity),
             }];
           setEditCategories(Array.isArray(categoryResponse.data) ? categoryResponse.data : []);
+          const categories = Array.isArray(categoryResponse.data) ? categoryResponse.data : [];
+          const savedCategory = categories.find((category) => String(category.id) === String(product.category_id));
+          const parentCategoryId = savedCategory?.parent_id
+            ? String(savedCategory.parent_id)
+            : String(product.category_id || '');
           setEditForm({
             name: product.name || '',
             description: product.description || '',
-            categoryId: String(product.category_id || ''),
+            categoryId: parentCategoryId,
+            subcategoryId: savedCategory?.parent_id ? String(savedCategory.id) : '',
             status: product.status || 'draft',
             variants,
           });
@@ -168,7 +174,7 @@ export default function InventoryPage() {
         id: editingId,
         name: editForm.name.trim(),
         description: editForm.description.trim(),
-        category_id: Number(editForm.categoryId),
+        category_id: Number(editForm.subcategoryId || editForm.categoryId),
         price: Math.min(...variants.map((variant) => variant.price)),
         quantity: variants.reduce((total, variant) => total + variant.stock, 0),
         status: editForm.status,
@@ -257,9 +263,22 @@ export default function InventoryPage() {
                   </label>
                   <label>
                     <span style={labelStyle}>Category</span>
-                    <select className="control" required value={editForm.categoryId} onChange={(event) => setEditForm({ ...editForm, categoryId: event.target.value })}>
+                    <select className="control" required value={editForm.categoryId} onChange={(event) => setEditForm({ ...editForm, categoryId: event.target.value, subcategoryId: '' })}>
                       <option value="" disabled>Choose a category</option>
-                      {editCategories.map((category) => <option key={category.id} value={category.id}>{getCategoryLabel(category)}</option>)}
+                      {editCategories.filter((category) => category.parent_id == null).map((category) => <option key={category.id} value={category.id}>{getCategoryLabel(category)}</option>)}
+                    </select>
+                  </label>
+                  <label>
+                    <span style={labelStyle}>Subcategory</span>
+                    <select
+                      className="control"
+                      value={editForm.subcategoryId}
+                      onChange={(event) => setEditForm({ ...editForm, subcategoryId: event.target.value })}
+                    >
+                      <option value="">No subcategory</option>
+                      {editCategories
+                        .filter((category) => String(category.parent_id) === String(editForm.categoryId))
+                        .map((category) => <option key={category.id} value={category.id}>{getCategoryLabel(category)}</option>)}
                     </select>
                   </label>
                   <label style={{ gridColumn: '1 / -1' }}>

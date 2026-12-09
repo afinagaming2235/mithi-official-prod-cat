@@ -441,13 +441,15 @@ final class SellerProductApi
                 'order_count' => 0,
                 'sales_total' => 0,
             ];
+            $reviewerName = Database::userNameExpression($this->db, 'u');
             $reviewsQuery = $this->db->prepare("
                 SELECT r.id, r.rating, r.comment, r.created_at,
                        p.id AS product_id, p.name AS product_name,
                        (SELECT pi.url FROM product_images pi
                         WHERE pi.product_id = p.id
                         ORDER BY pi.sort_order ASC, pi.id ASC LIMIT 1) AS product_image,
-                       u.name AS reviewer, u.profile_image_url AS reviewer_photo,
+                       {$reviewerName} AS reviewer,
+                       u.profile_image_url AS reviewer_photo,
                        s.name AS seller_name, s.logo_url AS seller_profile
                 FROM reviews r
                 INNER JOIN products p ON p.id = r.product_id
@@ -566,10 +568,11 @@ final class SellerProductApi
             }
             if ($action === 'categories') {
                 $rows = $this->db->query(
-                    'SELECT id, name FROM categories WHERE is_active = 1 ORDER BY sort_order ASC, name ASC'
+                    'SELECT id, parent_id, name FROM categories WHERE is_active = 1 ORDER BY parent_id ASC, sort_order ASC, name ASC'
                 )->fetchAll();
                 $this->ok(array_map(static fn(array $r): array => [
                     'id' => (int) $r['id'],
+                    'parent_id' => $r['parent_id'] !== null ? (int) $r['parent_id'] : null,
                     'name' => $r['name'],
                 ], $rows));
             }

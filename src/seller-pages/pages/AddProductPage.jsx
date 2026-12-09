@@ -47,6 +47,7 @@ export default function AddProductPage() {
   const nameRef = useRef(null);
   const descRef = useRef(null);
   const categoryRef = useRef(null);
+  const subcategoryRef = useRef(null);
   const reorderLevelRef = useRef(null);
   const reorderQtyRef = useRef(null);
   const skuRef = useRef(null);
@@ -342,6 +343,7 @@ export default function AddProductPage() {
   useEffect(() => {
     const form = formRef.current;
     const category = categoryRef.current;
+    const subcategory = subcategoryRef.current;
     const reorderLevel = reorderLevelRef.current;
     const reorderQty = reorderQtyRef.current;
     const stage = stageRef.current;
@@ -354,16 +356,30 @@ export default function AddProductPage() {
     const notifyCloseEl = notifyCloseRef.current;
     const notifyAnotherEl = notifyAnotherRef.current;
 
+    let categoryData = [];
     sellerApi.categories().then(({ data }) => {
-      fillSelect(category, data.map((item) => ({
-        value: String(item.id),
-        label: getCategoryLabel(item),
-      })), 'Choose a category');
+      categoryData = Array.isArray(data) ? data : [];
+      fillSelect(category, categoryData
+        .filter((item) => item.parent_id == null)
+        .map((item) => ({
+          value: String(item.id),
+          label: getCategoryLabel(item),
+        })), 'Choose a category');
+      fillSelect(subcategory, [], 'Choose a subcategory (optional)');
     }).catch((error) => {
       if (bannerRef.current) {
         showBanner(bannerRef.current, 'Could not load categories', escapeHtml(error.message));
       }
     });
+    const updateSubcategories = () => {
+      const parentId = Number(category ? category.value : 0);
+      const subcategories = categoryData.filter((item) => Number(item.parent_id) === parentId);
+      fillSelect(subcategory, subcategories.map((item) => ({
+        value: String(item.id),
+        label: getCategoryLabel(item),
+      })), subcategories.length ? 'Choose a subcategory (optional)' : 'No subcategories');
+    };
+    if (category) category.addEventListener('change', updateSubcategories);
     bindDigits(reorderLevel, 6);
     bindDigits(reorderQty, 6);
 
@@ -536,6 +552,7 @@ export default function AddProductPage() {
     notifyAnotherEl.addEventListener('click', onNotifyAnother);
 
     return () => {
+      if (category) category.removeEventListener('change', updateSubcategories);
       stage.removeEventListener('click', onStageClick);
       thumbs.removeEventListener('click', onThumbsClick);
       photoInput.removeEventListener('change', onPhotoChange);
@@ -599,7 +616,7 @@ export default function AddProductPage() {
       const result = await sellerApi.createProduct({
         name: productName(),
         description: descRef.current ? descRef.current.value.trim() : '',
-        category_id: categoryRef.current.value,
+        category_id: subcategoryRef.current?.value || categoryRef.current.value,
         price: Math.min(...pricesForProduct),
         quantity,
         variants: options.map((option) => ({
@@ -723,6 +740,13 @@ export default function AddProductPage() {
                 <div className="field" data-field="category">
                   <div className="select-wrap"><select className="control pp-control" id="category" name="category" ref={categoryRef} /><Icon name="chevron-down" /></div>
                   <p className="field-error" id="category-error" hidden></p>
+                </div>
+              </div>
+              <div className="pp-spec">
+                <label className="pp-spec-label" htmlFor="subcategory">Subcategory</label>
+                <div className="field" data-field="subcategory">
+                  <div className="select-wrap"><select className="control pp-control" id="subcategory" name="subcategory" ref={subcategoryRef} /><Icon name="chevron-down" /></div>
+                  <p className="field-error" id="subcategory-error" hidden></p>
                 </div>
               </div>
               <div className="pp-spec">

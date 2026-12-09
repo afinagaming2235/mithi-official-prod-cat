@@ -592,11 +592,14 @@ export default function HomePage() {
   }
 
   function openAllProducts() {
-    if (authStatus === 'authenticated') {
-      navigate(`${location.pathname}${location.search}#discover`);
-    } else if (authStatus === 'unauthenticated') {
-      navigate('/login?mode=signup');
-    }
+    const destinations = {
+      popular: '/top-products',
+      new: '/new-arrivals',
+      regional: '/regional-finds',
+      sale: '/flash-sales',
+    };
+    const destination = destinations[activeCat.key];
+    if (destination) navigate(destination);
   }
 
   return (

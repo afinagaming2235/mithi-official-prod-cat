@@ -1,23 +1,43 @@
 <?php
 declare(strict_types=1);
 
-$envFile = __DIR__ . '/.env';
-if (is_file($envFile) && is_readable($envFile)) {
-    foreach (file($envFile, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $line) {
-        $line = trim($line);
-        if ($line === '' || strpos($line, '#') === 0 || strpos($line, '=') === false) {
-            continue;
-        }
-        [$k, $v] = explode('=', $line, 2);
-        $k = trim($k);
-        $v = trim($v, " \t\n\r\0\x0B\"'");
-        if (getenv($k) === false) {
-            putenv("{$k}={$v}");
+$envFiles = [__DIR__ . '/.env.local', __DIR__ . '/.env'];
+foreach ($envFiles as $envFile) {
+    if (is_file($envFile) && is_readable($envFile)) {
+        foreach (file($envFile, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $line) {
+            $line = trim($line);
+            if ($line === '' || strpos($line, '#') === 0 || strpos($line, '=') === false) {
+                continue;
+            }
+            [$k, $v] = explode('=', $line, 2);
+            $k = trim($k);
+            $v = trim($v, " \t\n\r\0\x0B\"'");
+            if (getenv($k) === false) {
+                putenv("{$k}={$v}");
+            }
         }
     }
 }
 final class Database
 {
+    public static function hasSeparateUserName(PDO $connection): bool
+    {
+        return $connection->query("SHOW COLUMNS FROM users LIKE 'first_name'")->fetch() !== false
+            && $connection->query("SHOW COLUMNS FROM users LIKE 'last_name'")->fetch() !== false;
+    }
+
+    public static function userNameExpression(PDO $connection, string $tableAlias = ''): string
+    {
+        $prefix = $tableAlias === '' ? '' : $tableAlias . '.';
+        if (self::hasSeparateUserName($connection)) {
+            return "TRIM(CONCAT(COALESCE({$prefix}first_name, ''), ' ', COALESCE({$prefix}last_name, '')))";
+        }
+        if ($connection->query("SHOW COLUMNS FROM users LIKE 'name'")->fetch() !== false) {
+            return $prefix . 'name';
+        }
+        throw new RuntimeException('The users table has no supported name columns.');
+    }
+
     public static function connect(): PDO
     {
         $host = getenv('DB_HOST') ?: '127.0.0.1';
@@ -30,15 +50,33 @@ final class Database
             throw new RuntimeException('Database configuration is incomplete.');
         }
 
+        $options = [
+            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+            PDO::ATTR_EMULATE_PREPARES => false,
+        ];
+        if (!in_array(strtolower($host), ['localhost', '127.0.0.1', '::1'], true)) {
+            $sslCaPath = __DIR__ . DIRECTORY_SEPARATOR . 'certs' . DIRECTORY_SEPARATOR . 'isrgrootx1.pem';
+            if (!is_file($sslCaPath)) {
+                throw new RuntimeException('The database TLS CA certificate is missing.');
+            }
+            if (class_exists('Pdo\\Mysql')) {
+                $options[\Pdo\Mysql::ATTR_SSL_CA] = $sslCaPath;
+                $options[\Pdo\Mysql::ATTR_SSL_VERIFY_SERVER_CERT] = true;
+            } else {
+                if (!defined('PDO::MYSQL_ATTR_SSL_CA') || !defined('PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT')) {
+                    throw new RuntimeException('The PDO MySQL driver must support verified TLS connections.');
+                }
+                $options[constant('PDO::MYSQL_ATTR_SSL_CA')] = $sslCaPath;
+                $options[constant('PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT')] = true;
+            }
+        }
+
         $connection = new PDO(
             "mysql:host={$host};port={$port};dbname={$name};charset=utf8mb4",
             $user,
             $password,
-            [
-                PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-                PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-                PDO::ATTR_EMULATE_PREPARES => false,
-            ]
+            $options
         );
         $connection->exec("SET time_zone = '+00:00'");
         return $connection;

@@ -722,6 +722,35 @@ export default function CustomerProfilePage() {
                 {user.id != null && (
                   <p style={{ color: 'var(--muted)', fontSize: 13, marginTop: 2 }}>ID: {user.id}</p>
                 )}
+                {user.role === 'admin' && (
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: 16,
+                      flexWrap: 'wrap',
+                      marginTop: 18,
+                      padding: '16px 18px',
+                      border: '1px solid var(--orange-l)',
+                      borderRadius: 14,
+                      background: '#fffaf1',
+                    }}
+                  >
+                    <div>
+                      <strong style={{ display: 'block', color: 'var(--slate)', fontSize: 14 }}>Mithi Admin Center</strong>
+                      <span style={{ color: 'var(--muted)', fontSize: 12 }}>Manage products and categories.</span>
+                    </div>
+                    <button
+                      type="button"
+                      className="buy"
+                      onClick={() => navigate('/admin/dashboard')}
+                      style={{ padding: '10px 18px' }}
+                    >
+                      Admin Dashboard
+                    </button>
+                  </div>
+                )}
 
                 {profileReady && (
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
