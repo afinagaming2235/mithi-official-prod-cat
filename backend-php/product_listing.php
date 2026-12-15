@@ -248,7 +248,7 @@ if (!$queryFailed && $productIdParam !== '') {
             FROM products p
             INNER JOIN categories c ON c.id = p.category_id
             INNER JOIN stores s ON s.id = p.store_id
-            WHERE p.id = :id AND p.status = 'active'
+            WHERE p.id = :id AND p.status = 'active' AND c.is_active = 1
             LIMIT 1");
         $detailStmt->execute(['id' => $detailId]);
         $detail = $detailStmt->fetch();
@@ -419,13 +419,14 @@ if (!$queryFailed && $productIdParam !== '') {
 if (!$queryFailed) {
     try {
         $categories = $pdo->query(
-            'SELECT id, parent_id, name, slug FROM categories WHERE is_active = 1 ORDER BY parent_id ASC, sort_order ASC, name ASC'
+            'SELECT id, parent_id, name, slug, image_url FROM categories WHERE is_active = 1 ORDER BY parent_id ASC, sort_order ASC, name ASC'
         )->fetchAll();
         $categories = array_map(static fn(array $row): array => [
             'id' => (int) $row['id'],
             'parent_id' => $row['parent_id'] !== null ? (int) $row['parent_id'] : null,
             'name' => $row['name'],
             'slug' => $row['slug'],
+            'image_url' => $row['image_url'],
         ], $categories);
     } catch (Throwable $error) {
         error_log('Product listing category query failed: ' . $error->getMessage());
@@ -446,7 +447,7 @@ if (!$queryFailed) {
         $category = '';
     }
 
-    $where = ["p.status = 'active'"];
+    $where = ["p.status = 'active'", 'c.is_active = 1'];
     $params = [];
 
     if ($keyword !== '') {

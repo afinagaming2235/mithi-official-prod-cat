@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../database.php';
 require_once __DIR__ . '/../Auth.php';
+require_once __DIR__ . '/../CatalogIdAllocator.php';
 
 final class SellerProductApi
 {
@@ -158,9 +159,11 @@ final class SellerProductApi
             if (!move_uploaded_file($tmp, $dir . '/' . $name)) {
                 $this->fail(500, 'Could not save the uploaded image.');
             }
+            $imageId = CatalogIdAllocator::next($this->db, 'product_images');
             $this->db->prepare(
-                'INSERT INTO product_images (product_id, url, alt, sort_order) VALUES (:p, :u, :a, :s)'
+                'INSERT INTO product_images (id, product_id, url, alt, sort_order) VALUES (:id, :p, :u, :a, :s)'
             )->execute([
+                'id' => $imageId,
                 'p' => $productId,
                 'u' => '/api/images/seller-products/' . $name,
                 'a' => null,
@@ -815,21 +818,23 @@ final class SellerProductApi
             $productId = (int) $this->db->lastInsertId();
 
             foreach ($variants as $index => $variant) {
+                $variantId = CatalogIdAllocator::next($this->db, 'product_variants');
                 $this->db->prepare(
                     'INSERT INTO product_variants
-                        (product_id, sku, size, color, price_override, is_active)
-                     VALUES (:product_id, :sku, :size, :color, :price, 1)'
+                        (id, product_id, sku, size, color, price_override, is_active)
+                     VALUES (:id, :product_id, :sku, :size, :color, :price, 1)'
                 )->execute([
+                    'id' => $variantId,
                     'product_id' => $productId,
                     'sku' => sprintf('MTH-%d-%02d', $productId, $index + 1),
                     'size' => $variant['name'],
                     'color' => $variant['description'] === '' ? null : $variant['description'],
                     'price' => $variant['price'],
                 ]);
-                $variantId = (int) $this->db->lastInsertId();
+                $inventoryId = CatalogIdAllocator::next($this->db, 'inventory');
                 $this->db->prepare(
-                    'INSERT INTO inventory (product_id, variant_id, quantity) VALUES (:p, :v, :q)'
-                )->execute(['p' => $productId, 'v' => $variantId, 'q' => $variant['stock']]);
+                    'INSERT INTO inventory (id, product_id, variant_id, quantity) VALUES (:id, :p, :v, :q)'
+                )->execute(['id' => $inventoryId, 'p' => $productId, 'v' => $variantId, 'q' => $variant['stock']]);
             }
 
             $this->saveImages($productId);
@@ -967,29 +972,32 @@ final class SellerProductApi
                         $inventory->execute(['p' => $id, 'v' => $variantId]);
                         $inventoryId = $inventory->fetchColumn();
                         if ($inventoryId === false) {
+                            $inventoryId = CatalogIdAllocator::next($this->db, 'inventory');
                             $this->db->prepare(
-                                'INSERT INTO inventory (product_id, variant_id, quantity) VALUES (:p, :v, :q)'
-                            )->execute(['p' => $id, 'v' => $variantId, 'q' => $variant['stock']]);
+                                'INSERT INTO inventory (id, product_id, variant_id, quantity) VALUES (:id, :p, :v, :q)'
+                            )->execute(['id' => $inventoryId, 'p' => $id, 'v' => $variantId, 'q' => $variant['stock']]);
                         } else {
                             $this->db->prepare('UPDATE inventory SET quantity = :q WHERE id = :id')
                                 ->execute(['q' => $variant['stock'], 'id' => $inventoryId]);
                         }
                     } else {
+                        $variantId = CatalogIdAllocator::next($this->db, 'product_variants');
                         $this->db->prepare(
                             'INSERT INTO product_variants
-                                (product_id, sku, size, color, price_override, is_active)
-                             VALUES (:product_id, :sku, :size, :color, :price, 1)'
+                                (id, product_id, sku, size, color, price_override, is_active)
+                             VALUES (:id, :product_id, :sku, :size, :color, :price, 1)'
                         )->execute([
+                            'id' => $variantId,
                             'product_id' => $id,
                             'sku' => 'MTH-' . $id . '-' . strtoupper(bin2hex(random_bytes(4))),
                             'size' => $variant['name'],
                             'color' => $variant['description'] === '' ? null : $variant['description'],
                             'price' => $variant['price'],
                         ]);
-                        $variantId = (int) $this->db->lastInsertId();
+                        $inventoryId = CatalogIdAllocator::next($this->db, 'inventory');
                         $this->db->prepare(
-                            'INSERT INTO inventory (product_id, variant_id, quantity) VALUES (:p, :v, :q)'
-                        )->execute(['p' => $id, 'v' => $variantId, 'q' => $variant['stock']]);
+                            'INSERT INTO inventory (id, product_id, variant_id, quantity) VALUES (:id, :p, :v, :q)'
+                        )->execute(['id' => $inventoryId, 'p' => $id, 'v' => $variantId, 'q' => $variant['stock']]);
                     }
                 }
 
@@ -1011,9 +1019,10 @@ final class SellerProductApi
                 $stock->execute(['p' => $id]);
                 $inventoryId = $stock->fetchColumn();
                 if ($inventoryId === false) {
+                    $inventoryId = CatalogIdAllocator::next($this->db, 'inventory');
                     $this->db->prepare(
-                        'INSERT INTO inventory (product_id, variant_id, quantity) VALUES (:p, NULL, :q)'
-                    )->execute(['p' => $id, 'q' => $quantity]);
+                        'INSERT INTO inventory (id, product_id, variant_id, quantity) VALUES (:id, :p, NULL, :q)'
+                    )->execute(['id' => $inventoryId, 'p' => $id, 'q' => $quantity]);
                 } else {
                     $this->db->prepare('UPDATE inventory SET quantity = :q WHERE id = :id')
                         ->execute(['q' => $quantity, 'id' => $inventoryId]);
@@ -1049,9 +1058,19 @@ final class SellerProductApi
         $stock->execute(['p' => $id]);
         $inventoryId = $stock->fetchColumn();
         if ($inventoryId === false) {
-            $this->db->prepare(
-                'INSERT INTO inventory (product_id, variant_id, quantity) VALUES (:p, NULL, :q)'
-            )->execute(['p' => $id, 'q' => $quantity]);
+            $this->db->beginTransaction();
+            try {
+                $inventoryId = CatalogIdAllocator::next($this->db, 'inventory');
+                $this->db->prepare(
+                    'INSERT INTO inventory (id, product_id, variant_id, quantity) VALUES (:id, :p, NULL, :q)'
+                )->execute(['id' => $inventoryId, 'p' => $id, 'q' => $quantity]);
+                $this->db->commit();
+            } catch (Throwable $error) {
+                if ($this->db->inTransaction()) {
+                    $this->db->rollBack();
+                }
+                throw $error;
+            }
         } else {
             $this->db->prepare('UPDATE inventory SET quantity = :q WHERE id = :id')
                 ->execute(['q' => $quantity, 'id' => $inventoryId]);

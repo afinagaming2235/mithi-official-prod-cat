@@ -153,6 +153,24 @@ export const adminApi = {
   },
   categories: () => request('/Admin/catalog_api.php?action=categories'),
   stores: () => request('/Admin/catalog_api.php?action=stores'),
+  brands: () => request('/Admin/catalog_api.php?action=brands'),
+  terms: (termType = '') => request(`/Admin/catalog_api.php?action=terms${termType ? `&term_type=${encodeURIComponent(termType)}` : ''}`),
+  attributes: () => request('/Admin/catalog_api.php?action=attributes'),
+  productDetails: (productId) => request(`/Admin/catalog_api.php?action=product-details&product_id=${encodeURIComponent(productId)}`),
+  catalogReports: () => request('/Admin/catalog_api.php?action=reports'),
+  uploadCategoryImage: async (file) => {
+    const csrfResponse = await request('/Admin/catalog_api.php?action=csrf');
+    const csrfToken = csrfResponse.data?.csrf_token;
+    const formData = new FormData();
+    formData.append('action', 'upload-category-image');
+    formData.append('csrf_token', csrfToken);
+    formData.append('image', file);
+    return request('/Admin/catalog_api.php', {
+      method: 'POST',
+      formData,
+      headers: { 'X-CSRF-TOKEN': csrfToken },
+    });
+  },
   catalogMutation: async (body) => {
     const csrfResponse = await request('/Admin/catalog_api.php?action=csrf');
     const csrfToken = csrfResponse.data?.csrf_token;

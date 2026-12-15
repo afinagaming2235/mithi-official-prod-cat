@@ -1,16 +1,12 @@
 export const CATEGORIES = [
   { key: 'electronics', label: 'Electronics', aliases: ['electronics'], fallbackSlug: 'electronics' },
-  { key: 'fashion', label: 'Fashion', aliases: ['fashion'], fallbackSlug: 'fashion' },
-  { key: 'beauty-personal-care', label: 'Beauty & Personal Care', aliases: ['beauty'], fallbackSlug: 'beauty' },
-  { key: 'home-living', label: 'Home & Living', aliases: ['home-living'], fallbackSlug: 'home-living' },
-  { key: 'groceries-food', label: 'Groceries & Food', aliases: ['groceries-food', 'groceries-and-food', 'groceries'] },
-  { key: 'health-wellness', label: 'Health & Wellness', aliases: ['wellness', 'health'], fallbackSlug: 'wellness' },
-  { key: 'sports-outdoor', label: 'Sports & Outdoor', aliases: ['sports-outdoors', 'sports-and-outdoors', 'sports'], fallbackSlug: 'sports-outdoors' },
-  { key: 'toys-kids-baby', label: 'Toys, Kids & Baby', aliases: ['toys-kids-baby', 'toys-kids-and-baby', 'toys'] },
-  { key: 'automotive', label: 'Automotive', aliases: ['automotive', 'auto'] },
-  { key: 'books-media-education', label: 'Books, Media & Education', aliases: ['books-media-education', 'books-media-and-education', 'books'] },
-  { key: 'pets', label: 'Pets', aliases: ['pets'] },
-  { key: 'services', label: 'Services', aliases: ['services'] },
+  { key: 'fashion', label: 'Fashion & Accessories', aliases: ['fashion', 'fashion-accessories', 'fashion-and-accessories'], fallbackSlug: 'fashion-accessories' },
+  { key: 'beauty-personal-care', label: 'Beauty & Personal Care', aliases: ['beauty', 'beauty-personal-care', 'beauty-and-personal-care'], fallbackSlug: 'beauty-personal-care' },
+  { key: 'home-living', label: 'Arts, Crafts & Home', aliases: ['home-living', 'home-and-living', 'arts-crafts-home', 'arts-and-crafts-home'], fallbackSlug: 'arts-crafts-home' },
+  { key: 'groceries-food', label: 'Food & Beverages', aliases: ['groceries-food', 'groceries-and-food', 'groceries', 'food', 'food-beverages', 'food-and-beverages'], fallbackSlug: 'food-beverages' },
+  { key: 'health-wellness', label: 'Health & Wellness', aliases: ['wellness', 'health'], fallbackSlug: 'health-wellness' },
+  { key: 'sports-outdoor', label: 'Sports & Outdoors', aliases: ['sports-outdoors', 'sports-and-outdoors', 'sports'], fallbackSlug: 'sports-outdoors' },
+  { key: 'jewelry', label: 'Jewelry & Accessories', aliases: ['jewelry', 'jewelry-accessories', 'jewelry-and-accessories'], fallbackSlug: 'jewelry-accessories' },
 ];
 
 const normalizeCategoryKey = value => String(value || '')

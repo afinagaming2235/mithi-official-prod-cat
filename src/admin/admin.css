@@ -635,6 +635,22 @@
   font-weight: 600;
 }
 
+.admin-secondary:disabled,
+.admin-modal-actions button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.admin-category-upload-preview img {
+  display: block;
+  width: 96px;
+  height: 96px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--paper);
+  object-fit: cover;
+}
+
 .seller-root[data-page="admin"] .sidebar-help .help-btn {
   width: 100%;
   border: 0;
@@ -675,5 +691,126 @@
 
   .admin-modal-actions button {
     width: 100%;
+  }
+}
+
+.admin-form-section {
+  display: grid;
+  gap: 10px;
+  margin-top: 18px;
+  border-top: 1px solid var(--border);
+  padding-top: 14px;
+}
+
+.admin-form-section h3 {
+  margin: 0;
+  color: #34465e;
+  font-size: 14px;
+}
+
+.admin-check-field,
+.admin-check-list label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+
+.admin-check-field {
+  margin: 10px 0;
+}
+
+.admin-check-field input,
+.admin-check-list input {
+  accent-color: var(--brand-strong);
+}
+
+.admin-check-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 9px 14px;
+  max-height: 180px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px;
+}
+
+.admin-check-list small {
+  color: #89919d;
+}
+
+.admin-report-content {
+  display: grid;
+  gap: 14px;
+}
+
+.admin-report-subheading {
+  margin-top: 22px;
+}
+
+.admin-report-content {
+  display: grid;
+  gap: 14px;
+}
+
+.admin-report-panel {
+  display: grid;
+  gap: 16px;
+}
+
+.admin-report-subheading {
+  margin: 8px 0 -6px;
+  color: #34465e;
+  font-size: 15px;
+}
+
+.admin-variant-section {
+  display: grid;
+  gap: 12px;
+  margin-top: 20px;
+  border-top: 1px solid var(--border);
+  padding-top: 16px;
+}
+
+.admin-variant-row {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(100px, 1fr)) auto;
+  align-items: end;
+  gap: 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px;
+}
+
+.admin-variant-row.is-inactive {
+  background: #f7f7f7;
+  opacity: 0.72;
+}
+
+.admin-variant-active {
+  display: flex;
+  min-height: 40px;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.admin-variant-active input {
+  accent-color: var(--brand-strong);
+}
+
+@media (max-width: 900px) {
+  .admin-variant-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .admin-variant-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

@@ -44,7 +44,7 @@ The Vite proxy in `vite.config.js` already forwards API requests to this server.
 
 ## Vite Proxy Configuration
 
-The React frontend calls `/api/<endpoint>.php` through `src/api/auth.js`. Vite removes the `/api` prefix and forwards the request to the PHP server at `http://127.0.0.1:8000`; the PHP server serves the corresponding file from `backend-php/`.
+The React frontend calls `/api/<endpoint>.php` through `src/api/auth.js`. Vite removes the `/api` prefix and forwards the request to the PHP server at `http://localhost:8000`; the PHP server serves the corresponding file from `backend-php/`.
 
 ## Application Connectivity
 

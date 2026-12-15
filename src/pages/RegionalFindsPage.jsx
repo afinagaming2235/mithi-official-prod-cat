@@ -10,7 +10,31 @@ const REGION_DESC = {
   Tarlac: 'Rice products and wood carvings',
   'Central Luzon': 'Local products and makers from Central Luzon',
 };
+const REGION_CHOICES = [
+  'National Capital Region (NCR)',
+  'Region III (Central Luzon)',
+  'Region VII (Central Visayas)',
+  'Cordillera Administrative Region (CAR)',
+  'Region I (Ilocos Region)',
+  'Region II (Cagayan Valley)',
+  'Region IV-A (CALABARZON)',
+  'MIMAROPA Region',
+  'Region V (Bicol Region)',
+  'Region VI (Western Visayas)',
+  'Negros Island Region (NIR)',
+  'Region VIII (Eastern Visayas)',
+  'Region IX (Zamboanga Peninsula)',
+  'Region X (Northern Mindanao)',
+  'Region XI (Davao Region)',
+  'Region XII (SOCCSKSARGEN)',
+  'Region XIII (Caraga)',
+  'Bangsamoro Autonomous Region in Muslim Mindanao (BARMM)',
+  'Pampanga',
+  'Tarlac',
+  'Central Luzon',
+];
 const EXCLUDED_REGIONS = new Set(['bataan', 'zambales']);
+const REGION_OPTIONS = REGION_CHOICES.map(name => ({ key: name, name }));
 
 function ProductThumb({ product }) {
   const [failed, setFailed] = useState(false);
@@ -37,25 +61,11 @@ function RegionCard({ region, onClick, active }) {
     <button
       type="button"
       onClick={onClick}
-      style={{
-        padding: 20,
-        background: active ? 'var(--orange)' : '#fff',
-        color: active ? '#fff' : 'var(--slate-d)',
-        border: active ? '2px solid var(--orange)' : '2px solid #f0eade',
-        borderRadius: 16,
-        textAlign: 'left',
-        cursor: 'pointer',
-        transition: 'all .25s',
-        boxShadow: active ? 'var(--shadow)' : 'none',
-      }}
-      className="hover:shadow-md"
+      aria-pressed={active}
+      className={`region-option${active ? ' is-active' : ''}`}
     >
-      <div style={{ fontFamily: "'Montserrat', sans-serif", fontWeight: 700, fontSize: 18, marginBottom: 6 }}>
-        {region.name}
-      </div>
-      <div style={{ fontSize: 13, opacity: active ? 1 : 0.7 }}>
-        {REGION_DESC[region.name] || 'Local finds from this region'}
-      </div>
+      <div className="region-option-title">{region.name}</div>
+      <div className="region-option-description">{REGION_DESC[region.name] || 'Local finds from this region'}</div>
     </button>
   );
 }
@@ -83,7 +93,6 @@ export default function RegionalFindsPage() {
   const navigate = useNavigate();
   const [selectedRegion, setSelectedRegion] = useState('');
   const [sort, setSort] = useState('new');
-  const [regions, setRegions] = useState([]);
   const [products, setProducts] = useState([]);
   const [catalogError, setCatalogError] = useState('');
   const [toast, setToast] = useState({ message: '', type: 'info' });
@@ -102,15 +111,11 @@ export default function RegionalFindsPage() {
       .then(res => {
         if (cancelled) return;
         setProducts((res.data || []).filter(product => !EXCLUDED_REGIONS.has(String(product.region || '').trim().toLowerCase())));
-        setRegions((res.regions || [])
-          .filter(name => !EXCLUDED_REGIONS.has(String(name).trim().toLowerCase()))
-          .map(name => ({ key: name, name })));
         setCatalogError('');
       })
       .catch(error => {
         if (cancelled) return;
         setProducts([]);
-        setRegions([]);
         setCatalogError(error.message || 'Products are temporarily unavailable.');
       });
     return () => { cancelled = true; };
@@ -124,7 +129,7 @@ export default function RegionalFindsPage() {
     <>
       <Navbar />
       <Toast message={toast.message} type={toast.type} onClose={() => setToast({ message: '', type: 'info' })} />
-      <main className="rf-page" style={{ maxWidth: 1600, margin: '0 auto', padding: '40px clamp(14px,3vw,40px) 60px' }}>
+      <main className="rf-page" style={{ maxWidth: 2400, margin: '0 auto', padding: '40px clamp(14px,3vw,40px) 60px' }}>
         {/* Hero */}
         <section style={{ textAlign: 'center', marginBottom: 40 }}>
           <h1 style={{ fontFamily: "'Montserrat Alternates', sans-serif", fontSize: 'clamp(28px,4vw,40px)', fontWeight: 900, color: 'var(--slate)', marginBottom: 12 }}>
@@ -140,8 +145,8 @@ export default function RegionalFindsPage() {
           <h2 style={{ fontFamily: "'Montserrat', sans-serif", fontSize: 20, fontWeight: 700, color: 'var(--slate)', marginBottom: 16 }}>
             Choose your region
           </h2>
-          <div className="region-filters" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 16 }}>
-            {regions.map(r => (
+          <div className="region-filters region-chooser-grid">
+            {REGION_OPTIONS.map(r => (
               <RegionCard
                 key={r.key}
                 region={r}
