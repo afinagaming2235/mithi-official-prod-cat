@@ -1,0 +1,9 @@
+RewriteEngine On
+
+# Forward frontend API calls to the PHP backend.
+RewriteRule ^api/(.*)$ backend-php/$1 [END]
+
+# Let React Router handle paths that are not real files.
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^ index.html [END]

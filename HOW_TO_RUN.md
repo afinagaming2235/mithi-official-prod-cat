@@ -103,6 +103,27 @@ The `dist/` folder contains static files. Serve them with:
 
 Point the backend to the same domain to avoid CORS.
 
+## Free Shared-Hosting Deployment
+
+For a no-cost PHP/MySQL host, use a free subdomain from the host. A domain name is optional.
+The package keeps the frontend and backend on the same origin, so it does not require CORS
+configuration.
+
+1. Build the deployment archive:
+   ```powershell
+   powershell.exe -ExecutionPolicy Bypass -File .\deploy-package.ps1
+   ```
+2. Upload `mithi-deploy.zip` to the host's web root and extract it.
+3. Create a MySQL database in the host control panel.
+4. Export a schema-only dump of the current `mithi_v2` database and import it into the
+   hosting database. Do not use `config/e-commerce.sql`; it is an older schema.
+5. In `backend-php/`, rename `.env.example` to `.env` and enter the host's database
+   credentials.
+6. Open the free subdomain and test `https://your-subdomain/api/product_listing.php`.
+
+The archive intentionally excludes `.env` and `.env.local`, so credentials are never
+included in the package.
+
 ## Troubleshooting
 
 **"Database connection failed"**
