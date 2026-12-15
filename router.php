@@ -6,9 +6,14 @@ if (!is_string($path)) {
     $path = '/';
 }
 
+if ($path === '/') {
+    readfile(__DIR__ . '/index.html');
+    return true;
+}
+
 $file = __DIR__ . $path;
 
-if ($path !== '/' && is_file($file)) {
+if (is_file($file)) {
     return false;
 }
 
