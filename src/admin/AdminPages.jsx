@@ -631,7 +631,6 @@ export function AdminCatalogPage() {
       <div className="admin-tabs">
         <button type="button" className={tab === 'products' ? 'active' : ''} onClick={() => setTab('products')}>Products</button>
         <button type="button" className={tab === 'categories' ? 'active' : ''} onClick={() => setTab('categories')}>Categories</button>
-        <button type="button" className={tab === 'brands' ? 'active' : ''} onClick={() => setTab('brands')}>Brands</button>
         <button type="button" className={tab === 'terms' ? 'active' : ''} onClick={() => setTab('terms')}>Tags & keywords</button>
         <button type="button" className={tab === 'attributes' ? 'active' : ''} onClick={() => setTab('attributes')}>Attributes</button>
         <button type="button" className={tab === 'reports' ? 'active' : ''} onClick={() => { setTab('reports'); loadReport(); }}>Catalog report</button>
@@ -656,7 +655,7 @@ export function AdminCatalogPage() {
           </div>
           <div className="table-scroll">
             <table className="data-table compact">
-              <thead><tr><th>Product</th><th>Category</th><th>Subcategory</th><th>Brand</th><th>Store</th><th>Price</th><th>Stock</th><th>Status</th><th>Featured</th><th>Tags / keywords</th><th>Actions</th></tr></thead>
+              <thead><tr><th>Product</th><th>Category</th><th>Subcategory</th><th>Store</th><th>Price</th><th>Stock</th><th>Status</th><th>Featured</th><th>Tags / keywords</th><th>Actions</th></tr></thead>
               <tbody>
                 {products.map(product => {
                   const productCategory = categories.find(category => Number(category.id) === Number(product.category_id));
@@ -673,7 +672,6 @@ export function AdminCatalogPage() {
                       </td>
                       <td>{parentCategory?.name || productCategory?.name || product.category_name || '-'}</td>
                       <td>{parentCategory ? productCategory.name : '-'}</td>
-                      <td>{product.brand_name || product.brand || '-'}</td>
                       <td>{product.store_name || '-'}</td>
                       <td>{Number(product.base_price).toLocaleString('en-PH', { style: 'currency', currency: 'PHP' })}</td>
                       <td>{product.stock}</td>
