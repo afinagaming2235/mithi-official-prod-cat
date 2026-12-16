@@ -1,5 +1,4 @@
 export const CATEGORIES = [
-  { key: 'electronics', label: 'Electronics', aliases: ['electronics'], fallbackSlug: 'electronics' },
   { key: 'fashion', label: 'Fashion & Accessories', aliases: ['fashion', 'fashion-accessories', 'fashion-and-accessories'], fallbackSlug: 'fashion-accessories' },
   { key: 'beauty-personal-care', label: 'Beauty & Personal Care', aliases: ['beauty', 'beauty-personal-care', 'beauty-and-personal-care'], fallbackSlug: 'beauty-personal-care' },
   { key: 'home-living', label: 'Arts, Crafts & Home', aliases: ['home-living', 'home-and-living', 'arts-crafts-home', 'arts-and-crafts-home'], fallbackSlug: 'arts-crafts-home' },
