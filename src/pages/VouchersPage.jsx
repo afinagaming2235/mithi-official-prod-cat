@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import Navbar from '../components/shared/Navbar';
-import Footer from '../components/shared/Footer';
 import {
   authApi,
   checkoutApi,
@@ -275,7 +274,6 @@ export default function VouchersPage() {
           )}
         </section>
       </main>
-      <Footer />
     </>
   );
 }

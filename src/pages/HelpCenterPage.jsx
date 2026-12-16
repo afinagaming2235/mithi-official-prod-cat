@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import Footer from '../components/shared/Footer';
 import Navbar from '../components/shared/Navbar';
 import { authApi } from '../api/auth';
 import tarsierImg from '../assets/login/mithi-tarsier.png';
@@ -168,7 +167,6 @@ export default function HelpCenterPage() {
           )}
         </section>
       </main>
-      <Footer />
     </>
   );
 }
