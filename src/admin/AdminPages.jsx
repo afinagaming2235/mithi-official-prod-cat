@@ -273,6 +273,16 @@ function getCatalogProductImage(product) {
   return PRODUCT_IMAGE_OVERRIDES[product.sku] || product.image;
 }
 
+function getUniqueStoreNames(stores) {
+  const seenNames = new Set();
+  return stores.filter(store => {
+    const normalizedName = String(store.name || '').trim().toLocaleLowerCase();
+    if (!normalizedName || seenNames.has(normalizedName)) return false;
+    seenNames.add(normalizedName);
+    return true;
+  });
+}
+
 const EMPTY_PRODUCT = {
   id: null, store_id: '', category_id: '', name: '', brand_id: '', description: '',
   base_price: '', sale_price: '', status: 'draft', is_featured: false,
@@ -290,7 +300,6 @@ export function AdminCatalogPage() {
   const [report, setReport] = useState(null);
   const [keyword, setKeyword] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
-  const [brandFilter, setBrandFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [categoryKeyword, setCategoryKeyword] = useState('');
   const [categoryStatus, setCategoryStatus] = useState('');
@@ -311,13 +320,14 @@ export function AdminCatalogPage() {
     ? categories.find(category => Number(category.id) === Number(productModal.category_id))
     : null;
   const selectedProductParentId = selectedProductCategory?.parent_id || productModal?.category_id || '';
+  const selectableStores = productModal?.id ? stores : getUniqueStoreNames(stores);
 
   async function load() {
     setLoading(true);
     setError('');
     try {
       const [productResponse, categoryResponse, storeResponse, brandResponse, termResponse, attributeResponse] = await Promise.all([
-        adminApi.catalog({ keyword, category_id: categoryFilter, brand_id: brandFilter, status: statusFilter }),
+        adminApi.catalog({ keyword, category_id: categoryFilter, status: statusFilter }),
         adminApi.categories(),
         adminApi.stores(),
         adminApi.brands(),
@@ -655,10 +665,6 @@ export function AdminCatalogPage() {
               <option value="">All categories</option>
               {categories.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}
             </select>
-            <select value={brandFilter} onChange={event => setBrandFilter(event.target.value)}>
-              <option value="">All brands</option>
-              {brands.filter(brand => Number(brand.is_active) === 1).map(brand => <option key={brand.id} value={brand.id}>{brand.name}</option>)}
-            </select>
             <select value={statusFilter} onChange={event => setStatusFilter(event.target.value)}>
               <option value="">All statuses</option><option value="active">Active</option><option value="draft">Draft</option>
             </select>
@@ -874,13 +880,6 @@ export function AdminCatalogPage() {
                       </tr>
                     ))}</tbody>
                   </table></div>
-                  <h2 className="admin-report-subheading">Products by brand</h2>
-                  <div className="table-scroll"><table className="data-table compact">
-                    <thead><tr><th>Brand</th><th>Product count</th></tr></thead>
-                    <tbody>{(report.brands || []).map(brand => (
-                      <tr key={brand.id}><td>{brand.name}</td><td>{Number(brand.product_count)}</td></tr>
-                    ))}</tbody>
-                  </table></div>
                 </section>
               )}
             </>
@@ -895,7 +894,7 @@ export function AdminCatalogPage() {
             <div className="admin-modal-grid">
               <div className="admin-field"><label>Name</label><input value={productModal.name} onChange={event => setProductModal({ ...productModal, name: event.target.value })} required /></div>
               <div className="admin-field"><label>Brand</label><select value={productModal.brand_id} onChange={event => setProductModal({ ...productModal, brand_id: event.target.value, brand: '' })}><option value="">No managed brand</option>{brands.filter(brand => Number(brand.is_active) === 1).map(brand => <option key={brand.id} value={brand.id}>{brand.name}</option>)}</select></div>
-              <div className="admin-field"><label>Store</label><select value={productModal.store_id} onChange={event => setProductModal({ ...productModal, store_id: event.target.value })} required><option value="">Select store</option>{stores.map(store => <option key={store.id} value={store.id}>{store.name}</option>)}</select></div>
+              <div className="admin-field"><label>Store</label><select value={productModal.store_id} onChange={event => setProductModal({ ...productModal, store_id: event.target.value })} required><option value="">Select store</option>{selectableStores.map(store => <option key={store.id} value={store.id}>{store.name}</option>)}</select></div>
               <div className="admin-field"><label>Category</label><select value={selectedProductParentId} onChange={event => setProductModal({ ...productModal, category_id: event.target.value })} required><option value="">Select category</option>{categories.filter(category => !category.parent_id && Number(category.is_active) === 1).map(category => <option key={category.id} value={category.id}>{category.name}</option>)}</select></div>
               <div className="admin-field"><label>Subcategory</label><select value={selectedProductCategory?.parent_id ? productModal.category_id : ''} onChange={event => setProductModal({ ...productModal, category_id: event.target.value || String(selectedProductParentId) })} disabled={!selectedProductParentId}><option value="">No subcategory</option>{categories.filter(category => Number(category.parent_id) === Number(selectedProductParentId) && Number(category.is_active) === 1).map(category => <option key={category.id} value={category.id}>{category.name}</option>)}</select></div>
               <div className="admin-field"><label>Price</label><input type="number" min="0" step="0.01" value={productModal.base_price} onChange={event => setProductModal({ ...productModal, base_price: event.target.value })} required /></div>
