@@ -51,10 +51,16 @@ function VoucherCard({ voucher, onClaim, claiming }) {
       className="bg-white rounded-2xl p-6 shadow-sm hover:shadow-md transition-shadow"
       style={{ border: '1px solid #f0eade' }}
     >
-      <div className="flex items-start justify-between mb-3">
+      <div className="flex items-start justify-between gap-3 mb-3">
         <div
           className="text-2xl font-bold font-montserrat"
-          style={{ color: 'var(--orange)' }}
+          style={{
+            color: 'var(--orange)',
+            minWidth: 0,
+            overflowWrap: 'anywhere',
+            lineHeight: 1.2,
+            fontSize: 'clamp(1rem, 2vw, 1.5rem)',
+          }}
         >
           {voucher.code}
         </div>
@@ -64,7 +70,7 @@ function VoucherCard({ voucher, onClaim, claiming }) {
             onClick={() => onClaim(voucher.id)}
             disabled={claiming}
             className="btn-outline text-sm px-4 py-1.5"
-            style={{ borderColor: 'var(--orange)', color: 'var(--orange)' }}
+            style={{ borderColor: 'var(--orange)', color: 'var(--orange)', flexShrink: 0, whiteSpace: 'nowrap' }}
           >
             {claiming ? 'Checking…' : 'Claim'}
           </button>
