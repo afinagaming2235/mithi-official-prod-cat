@@ -656,32 +656,39 @@ export function AdminCatalogPage() {
           </div>
           <div className="table-scroll">
             <table className="data-table compact">
-              <thead><tr><th>Product</th><th>Category</th><th>Brand</th><th>Store</th><th>Price</th><th>Stock</th><th>Status</th><th>Featured</th><th>Tags / keywords</th><th>Actions</th></tr></thead>
+              <thead><tr><th>Product</th><th>Category</th><th>Subcategory</th><th>Brand</th><th>Store</th><th>Price</th><th>Stock</th><th>Status</th><th>Featured</th><th>Tags / keywords</th><th>Actions</th></tr></thead>
               <tbody>
-                {products.map(product => (
-                  <tr key={product.id}>
-                    <td className="admin-product-cell">
-                      {product.image
-                        ? <img className="admin-product-thumb" src={product.image} alt="" loading="lazy" />
-                        : <span className="admin-product-thumb admin-product-placeholder" aria-hidden="true">M</span>}
-                      <span><strong>{product.name}</strong><br />{product.sku || 'No SKU'}</span>
-                    </td>
-                    <td>{product.category_name || '-'}</td>
-                    <td>{product.brand_name || product.brand || '-'}</td>
-                    <td>{product.store_name || '-'}</td>
-                    <td>{Number(product.base_price).toLocaleString('en-PH', { style: 'currency', currency: 'PHP' })}</td>
-                    <td>{product.stock}</td>
-                    <td>{product.status}</td>
-                    <td>{Number(product.is_featured) === 1 ? 'Yes' : 'No'}</td>
-                    <td>{product.catalog_terms || '-'}</td>
-                    <td>
-                      <div className="admin-actions">
-                        <button type="button" onClick={() => editProduct(product)}>Edit</button>
-                        <button className="danger" type="button" onClick={() => removeProduct(product)}>Move to draft</button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
+                {products.map(product => {
+                  const productCategory = categories.find(category => Number(category.id) === Number(product.category_id));
+                  const parentCategory = productCategory?.parent_id
+                    ? categories.find(category => Number(category.id) === Number(productCategory.parent_id))
+                    : null;
+                  return (
+                    <tr key={product.id}>
+                      <td className="admin-product-cell">
+                        {product.image
+                          ? <img className="admin-product-thumb" src={product.image} alt="" loading="lazy" />
+                          : <span className="admin-product-thumb admin-product-placeholder" aria-hidden="true">M</span>}
+                        <span><strong>{product.name}</strong><br />{product.sku || 'No SKU'}</span>
+                      </td>
+                      <td>{parentCategory?.name || productCategory?.name || product.category_name || '-'}</td>
+                      <td>{parentCategory ? productCategory.name : '-'}</td>
+                      <td>{product.brand_name || product.brand || '-'}</td>
+                      <td>{product.store_name || '-'}</td>
+                      <td>{Number(product.base_price).toLocaleString('en-PH', { style: 'currency', currency: 'PHP' })}</td>
+                      <td>{product.stock}</td>
+                      <td>{product.status}</td>
+                      <td>{Number(product.is_featured) === 1 ? 'Yes' : 'No'}</td>
+                      <td>{product.catalog_terms || '-'}</td>
+                      <td>
+                        <div className="admin-actions">
+                          <button type="button" onClick={() => editProduct(product)}>Edit</button>
+                          <button className="danger" type="button" onClick={() => removeProduct(product)}>Move to draft</button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
