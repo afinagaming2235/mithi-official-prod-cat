@@ -79,8 +79,7 @@ export default function Navbar({ cartCount = 0, username }) {
   const selectedCategory = searchParams.get('category') || '';
   const isHome = location.pathname === '/' || location.pathname === '/home';
   const isHomeSectionShortcut = isHome && (
-    location.hash === '#customer-service'
-    || (location.hash === '#top-products' && ['new', 'popular', 'regional'].includes(searchParams.get('top') || ''))
+    location.hash === '#top-products' && ['new', 'popular', 'regional'].includes(searchParams.get('top') || '')
   );
   const isProfile = location.pathname === '/profile' || location.pathname === '/login';
   const showBackButton = location.pathname !== '/notifications'
@@ -102,7 +101,7 @@ export default function Navbar({ cartCount = 0, username }) {
 
   function navigateToCustomerService() {
     setMobileNavOpen(false);
-    navigate('/home#customer-service');
+    navigate('/help-center');
   }
 
   function openMobileCategories() {

@@ -258,7 +258,7 @@ export default function HomePage() {
 
   useEffect(() => {
     const sectionId = location.hash.slice(1);
-    if (!['top-products', 'customer-service', 'discover'].includes(sectionId)) return undefined;
+    if (!['top-products', 'discover'].includes(sectionId)) return undefined;
     if (sectionId === 'discover') {
       if (authStatus === 'unauthenticated') {
         navigate('/login?mode=signup', { replace: true });
@@ -266,7 +266,7 @@ export default function HomePage() {
       }
       if (authStatus !== 'authenticated') return undefined;
     }
-    if (!loaded || (sectionId === 'customer-service' && !flashLoaded)) return undefined;
+    if (!loaded) return undefined;
 
     const frameId = window.requestAnimationFrame(() => {
       document.getElementById(sectionId)?.scrollIntoView({
@@ -275,7 +275,7 @@ export default function HomePage() {
       });
     });
     return () => window.cancelAnimationFrame(frameId);
-  }, [location.hash, location.pathname, requestedTopCategory, loaded, flashLoaded, authStatus, navigate]);
+  }, [location.hash, location.pathname, requestedTopCategory, loaded, authStatus, navigate]);
 
   useEffect(() => {
     if (q || categorySlug || location.hash) return undefined;

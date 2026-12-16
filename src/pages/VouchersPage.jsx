@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import Navbar from '../components/shared/Navbar';
 import Footer from '../components/shared/Footer';
-import { checkoutApi } from '../api/auth';
+import { authApi, checkoutApi } from '../api/auth';
 
 // Fresh claims key: entries under the old "mithi_vouchers" key were leftover
 // mock vouchers migrated to real coupon codes, so they are dropped once.
@@ -44,7 +45,7 @@ function toVoucher(c) {
   };
 }
 
-function VoucherCard({ voucher, onClaim }) {
+function VoucherCard({ voucher, onClaim, claiming }) {
   return (
     <div
       className="bg-white rounded-2xl p-6 shadow-sm hover:shadow-md transition-shadow"
@@ -61,10 +62,11 @@ function VoucherCard({ voucher, onClaim }) {
           <button
             type="button"
             onClick={() => onClaim(voucher.id)}
+            disabled={claiming}
             className="btn-outline text-sm px-4 py-1.5"
             style={{ borderColor: 'var(--orange)', color: 'var(--orange)' }}
           >
-            Claim
+            {claiming ? 'Checking…' : 'Claim'}
           </button>
         )}
       </div>
@@ -89,12 +91,14 @@ function VoucherCard({ voucher, onClaim }) {
 }
 
 export default function VouchersPage() {
+  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('available');
   const [catalog, setCatalog] = useState([]);
   const [claims, setClaims] = useState(readClaims);
   const [redeemed, setRedeemed] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [claimingId, setClaimingId] = useState(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -110,12 +114,29 @@ export default function VouchersPage() {
     return () => { cancelled = true; };
   }, []);
 
-  function handleClaim(id) {
+  async function handleClaim(id) {
     const coupon = catalog.find(c => Number(c.id) === id);
     if (!coupon || claims.includes(coupon.code)) return;
-    const next = [...claims, coupon.code];
-    setClaims(next);
-    saveClaims(next);
+    setError('');
+    setClaimingId(id);
+    try {
+      const profile = await authApi.profile();
+      if (!profile?.user) {
+        navigate('/login?mode=signup');
+        return;
+      }
+      const next = [...claims, coupon.code];
+      setClaims(next);
+      saveClaims(next);
+    } catch (requestError) {
+      if (requestError.status === 401) {
+        navigate('/login?mode=signup');
+        return;
+      }
+      setError(requestError.message || 'Could not verify your account.');
+    } finally {
+      setClaimingId(null);
+    }
   }
 
   const usedCodes = new Set(redeemed.map(r => r.code));
@@ -195,7 +216,7 @@ export default function VouchersPage() {
               No vouchers in this category yet.
             </p>
           ) : (
-            current.map(v => <VoucherCard key={v.id} voucher={v} onClaim={handleClaim} />)
+            current.map(v => <VoucherCard key={v.id} voucher={v} onClaim={handleClaim} claiming={claimingId === v.id} />)
           )}
         </section>
       </main>
