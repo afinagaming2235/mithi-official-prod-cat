@@ -1,7 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import Navbar from '../components/shared/Navbar';
-import Footer from '../components/shared/Footer';
 import Toast  from '../components/shared/Toast';
 import { authApi, catalogApi } from '../api/auth';
 import { getCategoryLabel } from '../utils/categories';
@@ -599,6 +598,10 @@ export default function HomePage() {
       sale: '/flash-sales',
     };
     const destination = destinations[activeCat.key];
+    if (authStatus === 'unauthenticated') {
+      navigate('/login?mode=signup');
+      return;
+    }
     if (destination) navigate(destination);
   }
 
@@ -900,7 +903,6 @@ export default function HomePage() {
         </div>
       )}
 
-      <Footer />
     </>
   );
 }
