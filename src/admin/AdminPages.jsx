@@ -240,8 +240,8 @@ export function AdminDashboardPage() {
                   {products.slice(0, 6).map(product => (
                     <tr key={product.id}>
                       <td className="admin-product-cell">
-                        {product.image
-                          ? <img className="admin-product-thumb" src={product.image} alt="" loading="lazy" />
+                        {getCatalogProductImage(product)
+                          ? <img className="admin-product-thumb" src={getCatalogProductImage(product)} alt="" loading="lazy" />
                           : <span className="admin-product-thumb admin-product-placeholder" aria-hidden="true">M</span>}
                         <span><strong>{product.name}</strong><br />{product.sku || 'No SKU'}</span>
                       </td>
@@ -263,6 +263,14 @@ export function AdminDashboardPage() {
       )}
     </AdminShell>
   );
+}
+
+const PRODUCT_IMAGE_OVERRIDES = {
+  'MTH-70-01': '/images/products/filipino-inspired-sun-necklace.jfif',
+};
+
+function getCatalogProductImage(product) {
+  return PRODUCT_IMAGE_OVERRIDES[product.sku] || product.image;
 }
 
 const EMPTY_PRODUCT = {
@@ -665,8 +673,8 @@ export function AdminCatalogPage() {
                   return (
                     <tr key={product.id}>
                       <td className="admin-product-cell">
-                        {product.image
-                          ? <img className="admin-product-thumb" src={product.image} alt="" loading="lazy" />
+                        {getCatalogProductImage(product)
+                          ? <img className="admin-product-thumb" src={getCatalogProductImage(product)} alt="" loading="lazy" />
                           : <span className="admin-product-thumb admin-product-placeholder" aria-hidden="true">M</span>}
                         <span><strong>{product.name}</strong><br />{product.sku || 'No SKU'}</span>
                       </td>
