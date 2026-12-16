@@ -598,7 +598,7 @@ export default function HomePage() {
       sale: '/flash-sales',
     };
     const destination = destinations[activeCat.key];
-    if (authStatus === 'unauthenticated') {
+    if (authStatus === 'unauthenticated' && activeCat.key !== 'regional') {
       navigate('/login?mode=signup');
       return;
     }

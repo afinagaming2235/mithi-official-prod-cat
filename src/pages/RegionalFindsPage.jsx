@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import Navbar from '../components/shared/Navbar';
 import Footer from '../components/shared/Footer';
 import Toast from '../components/shared/Toast';
-import { catalogApi } from '../api/auth';
+import { authApi, catalogApi } from '../api/auth';
 
 const REGION_DESC = {
   Pampanga: 'Sisig, traditional crafts, and sweets',
@@ -94,12 +94,38 @@ export default function RegionalFindsPage() {
   const [selectedRegion, setSelectedRegion] = useState('');
   const [sort, setSort] = useState('new');
   const [products, setProducts] = useState([]);
+  const [authStatus, setAuthStatus] = useState('checking');
+  const [authError, setAuthError] = useState('');
+  const [loadedFilterKey, setLoadedFilterKey] = useState(null);
   const [catalogError, setCatalogError] = useState('');
   const [toast, setToast] = useState({ message: '', type: 'info' });
 
   const sortParam = sort === 'low' ? 'price_asc' : sort === 'high' ? 'price_desc' : 'newest';
+  const filterKey = JSON.stringify([selectedRegion, sortParam]);
+  const productsLoading = authStatus === 'authenticated' && loadedFilterKey !== filterKey;
 
   useEffect(() => {
+    let cancelled = false;
+    authApi.profile()
+      .then(profile => {
+        if (cancelled) return;
+        setAuthStatus(profile?.user ? 'authenticated' : 'unauthenticated');
+      })
+      .catch(error => {
+        if (cancelled) return;
+        if (error.status === 401) {
+          setAuthStatus('unauthenticated');
+          return;
+        }
+        setAuthError(error.message || 'Could not verify your account.');
+        setAuthStatus('error');
+      });
+    return () => { cancelled = true; };
+  }, []);
+
+  useEffect(() => {
+    if (authStatus !== 'authenticated') return undefined;
+
     let cancelled = false;
     catalogApi.products({
       region: selectedRegion,
@@ -112,14 +138,16 @@ export default function RegionalFindsPage() {
         if (cancelled) return;
         setProducts((res.data || []).filter(product => !EXCLUDED_REGIONS.has(String(product.region || '').trim().toLowerCase())));
         setCatalogError('');
+        setLoadedFilterKey(filterKey);
       })
       .catch(error => {
         if (cancelled) return;
         setProducts([]);
         setCatalogError(error.message || 'Products are temporarily unavailable.');
+        setLoadedFilterKey(filterKey);
       });
     return () => { cancelled = true; };
-  }, [selectedRegion, sortParam]);
+  }, [authStatus, filterKey, selectedRegion, sortParam]);
 
   function openProduct(product) {
     navigate(`/product/${product.id}`);
@@ -162,44 +190,63 @@ export default function RegionalFindsPage() {
           <h2 style={{ fontFamily: "'Montserrat', sans-serif", fontSize: 20, fontWeight: 700, color: 'var(--slate)' }}>
             {selectedRegion ? `${selectedRegion} products` : 'Discover across the Philippines'}
           </h2>
-          <div style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
-            {selectedRegion && (
-              <button
-                type="button"
-                onClick={() => setSelectedRegion('')}
-                style={{
-                  background: 'none', border: '1px solid var(--orange)', color: 'var(--orange)',
-                  padding: '6px 16px', borderRadius: 999, fontFamily: "'Montserrat', sans-serif",
-                  fontWeight: 600, fontSize: 13, cursor: 'pointer',
-                }}
-              >
-                Clear region
-              </button>
-            )}
-            <label style={{ fontSize: 13, fontWeight: 600, color: 'var(--slate)', display: 'flex', alignItems: 'center', gap: 8 }}>
-              Sort:
-              <select
-                value={sort}
-                onChange={e => setSort(e.target.value)}
-                style={{ padding: '6px 12px', border: '1px solid #d0d5dd', borderRadius: 8, fontFamily: 'inherit', fontSize: 13, cursor: 'pointer' }}
-              >
-                <option value="new">Newest first</option>
-                <option value="low">Price: low to high</option>
-                <option value="high">Price: high to low</option>
-              </select>
-            </label>
-          </div>
+          {authStatus === 'authenticated' && (
+            <div style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
+              {selectedRegion && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedRegion('')}
+                  style={{
+                    background: 'none', border: '1px solid var(--orange)', color: 'var(--orange)',
+                    padding: '6px 16px', borderRadius: 999, fontFamily: "'Montserrat', sans-serif",
+                    fontWeight: 600, fontSize: 13, cursor: 'pointer',
+                  }}
+                >
+                  Clear region
+                </button>
+              )}
+              <label style={{ fontSize: 13, fontWeight: 600, color: 'var(--slate)', display: 'flex', alignItems: 'center', gap: 8 }}>
+                Sort:
+                <select
+                  value={sort}
+                  onChange={e => setSort(e.target.value)}
+                  style={{ padding: '6px 12px', border: '1px solid #d0d5dd', borderRadius: 8, fontFamily: 'inherit', fontSize: 13, cursor: 'pointer' }}
+                >
+                  <option value="new">Newest first</option>
+                  <option value="low">Price: low to high</option>
+                  <option value="high">Price: high to low</option>
+                </select>
+              </label>
+            </div>
+          )}
         </div>
 
         {/* Products grid */}
-        <section className="discover-grid" aria-live="polite">
-          {products.length === 0 && (
-            <p role={catalogError ? 'alert' : undefined} style={{ color: 'var(--muted)', gridColumn: '1/-1' }}>
-              {catalogError || 'No products found for this filter.'}
+        {authStatus === 'checking' && <p role="status" style={{ color: 'var(--muted)' }}>Checking your account…</p>}
+        {authStatus === 'error' && <p role="alert" style={{ color: '#E5484D' }}>{authError}</p>}
+        {authStatus === 'unauthenticated' && (
+          <section style={{ padding: 28, borderRadius: 16, background: '#fff', border: '1px solid #f0eade', textAlign: 'center' }}>
+            <h2 style={{ color: 'var(--slate)' }}>Sign in to explore regional products</h2>
+            <p style={{ color: 'var(--muted)' }}>
+              The regions are open to browse. Sign up or log in to see products from {selectedRegion || 'all regions'}.
             </p>
-          )}
-          {products.map(p => <ProductCard key={p.id} product={p} onOpen={openProduct} />)}
-        </section>
+            <div style={{ display: 'flex', justifyContent: 'center', gap: 12, flexWrap: 'wrap' }}>
+              <button type="button" className="buy" onClick={() => navigate('/login?mode=signup')}>Sign up</button>
+              <button type="button" className="buy" onClick={() => navigate('/login')}>Log in</button>
+            </div>
+          </section>
+        )}
+        {authStatus === 'authenticated' && (
+          <section className="discover-grid" aria-live="polite">
+            {productsLoading && <p role="status" style={{ color: 'var(--muted)', gridColumn: '1/-1' }}>Loading products…</p>}
+            {!productsLoading && products.length === 0 && (
+              <p role={catalogError ? 'alert' : undefined} style={{ color: 'var(--muted)', gridColumn: '1/-1' }}>
+                {catalogError || 'No products found for this filter.'}
+              </p>
+            )}
+            {!productsLoading && products.map(p => <ProductCard key={p.id} product={p} onOpen={openProduct} />)}
+          </section>
+        )}
       </main>
       <Footer />
     </>

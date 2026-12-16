@@ -1100,7 +1100,7 @@ export default function App() {
         <Route path="/shop/:id"         element={<ShopPage />} />
         <Route path="/terms"            element={<TermsPage />} />
         <Route path="/vouchers"         element={<VouchersPage />} />
-        <Route path="/regional-finds"   element={<RequireCustomerAccount><RegionalFindsPage /></RequireCustomerAccount>} />
+        <Route path="/regional-finds"   element={<RegionalFindsPage />} />
         <Route path="/top-products"     element={<RequireCustomerAccount><ProductCollectionPage collection="popular" /></RequireCustomerAccount>} />
         <Route path="/new-arrivals"     element={<RequireCustomerAccount><ProductCollectionPage collection="new" /></RequireCustomerAccount>} />
         <Route path="/cart"             element={<CartPage />} />
