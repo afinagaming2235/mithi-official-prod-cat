@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import Navbar from '../components/shared/Navbar';
 import Footer from '../components/shared/Footer';
 import { authApi, checkoutApi } from '../api/auth';
@@ -98,6 +98,7 @@ function VoucherCard({ voucher, onClaim, claiming }) {
 
 export default function VouchersPage() {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [activeTab, setActiveTab] = useState('available');
   const [catalog, setCatalog] = useState([]);
   const [claims, setClaims] = useState(readClaims);
@@ -105,6 +106,8 @@ export default function VouchersPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [claimingId, setClaimingId] = useState(null);
+  const claimAttemptedRef = useRef(null);
+  const pendingClaimId = searchParams.get('claim');
 
   useEffect(() => {
     let cancelled = false;
@@ -120,30 +123,64 @@ export default function VouchersPage() {
     return () => { cancelled = true; };
   }, []);
 
-  async function handleClaim(id) {
+  const handleClaim = useCallback(async id => {
     const coupon = catalog.find(c => Number(c.id) === id);
-    if (!coupon || claims.includes(coupon.code)) return;
+    if (!coupon) return;
+    if (claims.includes(coupon.code)) {
+      setActiveTab('claimed');
+      return;
+    }
     setError('');
     setClaimingId(id);
     try {
       const profile = await authApi.profile();
       if (!profile?.user) {
-        navigate('/login?mode=signup');
+        navigate(`/login?mode=signup&claim=${id}`);
         return;
       }
       const next = [...claims, coupon.code];
       setClaims(next);
       saveClaims(next);
+      setActiveTab('claimed');
     } catch (requestError) {
       if (requestError.status === 401) {
-        navigate('/login?mode=signup');
+        navigate(`/login?mode=signup&claim=${id}`);
         return;
       }
       setError(requestError.message || 'Could not verify your account.');
     } finally {
       setClaimingId(null);
     }
-  }
+  }, [catalog, claims, navigate]);
+
+  useEffect(() => {
+    if (loading || error || !pendingClaimId || claimAttemptedRef.current === pendingClaimId) return;
+    claimAttemptedRef.current = pendingClaimId;
+    setSearchParams(params => {
+      params.delete('claim');
+      return params;
+    }, { replace: true });
+
+    const id = Number(pendingClaimId);
+    if (!Number.isSafeInteger(id) || id <= 0) {
+      setError('The requested voucher could not be found.');
+      return;
+    }
+    const coupon = catalog.find(item => Number(item.id) === id);
+    if (!coupon) {
+      setError('This voucher is no longer available.');
+      return;
+    }
+    if (claims.includes(coupon.code)) {
+      setActiveTab('claimed');
+      return;
+    }
+    if (redeemed.some(item => item.code === coupon.code)) {
+      setActiveTab('spent');
+      return;
+    }
+    void handleClaim(id);
+  }, [catalog, claims, error, handleClaim, loading, pendingClaimId, redeemed, setSearchParams]);
 
   const usedCodes = new Set(redeemed.map(r => r.code));
   const vouchers = {

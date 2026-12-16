@@ -99,6 +99,10 @@ export default function LoginPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const [mode, setMode] = useState(searchParams.get('mode') === 'signup' ? 'signup' : 'login');   // 'login' | 'signup'
+  const claimParam = searchParams.get('claim') || '';
+  const voucherClaimId = /^[1-9]\d*$/.test(claimParam) && Number.isSafeInteger(Number(claimParam))
+    ? Number(claimParam)
+    : null;
 
   /* Login state */
   const [loginEmail, setLoginEmail]       = useState('');
@@ -135,6 +139,12 @@ export default function LoginPage() {
         return;
       }
 
+      if (voucherClaimId) {
+        showToast(`Welcome back, ${res.user.name}! Returning to your voucher…`, 'success');
+        setTimeout(() => navigate(`/vouchers?claim=${voucherClaimId}`), 700);
+        return;
+      }
+
       const pending = takePendingCart();
       if (pending) {
         try {
@@ -166,8 +176,21 @@ export default function LoginPage() {
     setSignupLoading(true);
     try {
       const res = await authApi.signup(form.firstName, form.lastName, form.email, form.password);
-      showToast(`${res.message} Welcome, ${form.firstName}!`, 'success');
       setLoginEmail(form.email);
+      if (voucherClaimId) {
+        try {
+          const loginRes = await authApi.login(form.email, form.password);
+          try { localStorage.setItem('mithi_user', JSON.stringify(loginRes.user || {})); } catch { /* storage full */ }
+          showToast(`${res.message} Welcome, ${form.firstName}! Your voucher is being claimed.`, 'success');
+          setTimeout(() => navigate(`/vouchers?claim=${voucherClaimId}`), 700);
+          return;
+        } catch (loginError) {
+          setMode('login');
+          showToast(`Account created. Please log in to claim your voucher: ${loginError.message}`, 'error');
+          return;
+        }
+      }
+      showToast(`${res.message} Welcome, ${form.firstName}!`, 'success');
       setMode('login');
     } catch (err) {
       showToast(err.message, 'error');
