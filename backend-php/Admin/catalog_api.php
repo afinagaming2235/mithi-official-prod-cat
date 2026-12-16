@@ -135,6 +135,7 @@ try {
                 SELECT c.id, c.parent_id, c.name, c.slug, c.description,
                        c.image_url, c.sort_order, c.is_active,
                        c.is_featured, c.featured_sort_order,
+                       (SELECT COUNT(*) FROM categories child WHERE child.parent_id = c.id) AS subcategory_count,
                        COUNT(p.id) AS product_count
                 FROM categories c
                 LEFT JOIN products p ON p.category_id = c.id
@@ -530,11 +531,28 @@ try {
             catalogRespond(422, ['success' => false, 'message' => 'A valid category ID is required.']);
         }
         $check = $db->prepare('SELECT
-            (SELECT COUNT(*) FROM categories WHERE parent_id = :category_id1) +
-            (SELECT COUNT(*) FROM products WHERE category_id = :category_id2)');
+            (SELECT COUNT(*) FROM categories WHERE parent_id = :category_id1) AS subcategory_count,
+            (SELECT COUNT(*) FROM products WHERE category_id = :category_id2) AS product_count');
         $check->execute(['category_id1' => (int) $categoryId, 'category_id2' => (int) $categoryId]);
-        if ((int) $check->fetchColumn() > 0) {
-            catalogRespond(409, ['success' => false, 'message' => 'Move or remove subcategories and products before deleting this category.']);
+        $usage = $check->fetch();
+        $subcategoryCount = (int) ($usage['subcategory_count'] ?? 0);
+        $productCount = (int) ($usage['product_count'] ?? 0);
+        if ($subcategoryCount > 0 || $productCount > 0) {
+            $reasons = [];
+            if ($subcategoryCount > 0) {
+                $reasons[] = "{$subcategoryCount} subcategor" . ($subcategoryCount === 1 ? 'y' : 'ies');
+            }
+            if ($productCount > 0) {
+                $reasons[] = "{$productCount} product" . ($productCount === 1 ? '' : 's');
+            }
+            catalogRespond(409, [
+                'success' => false,
+                'message' => 'This category still has ' . implode(' and ', $reasons) . '. Remove subcategories or reassign products before deleting it.',
+                'data' => [
+                    'subcategory_count' => $subcategoryCount,
+                    'product_count' => $productCount,
+                ],
+            ]);
         }
         $query = $db->prepare('DELETE FROM categories WHERE id = :id');
         $query->execute(['id' => (int) $categoryId]);

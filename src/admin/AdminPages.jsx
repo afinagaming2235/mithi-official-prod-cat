@@ -592,7 +592,10 @@ export function AdminCatalogPage() {
   }
 
   const visibleCategories = categories.filter(category => {
-    const matchesText = `${category.name} ${category.description || ''}`
+    const parentCategory = category.parent_id
+      ? categories.find(parent => Number(parent.id) === Number(category.parent_id))
+      : null;
+    const matchesText = `${category.name} ${category.description || ''} ${parentCategory?.name || ''} ${parentCategory?.description || ''}`
       .toLowerCase().includes(categoryKeyword.trim().toLowerCase());
     const isActive = Number(category.is_active) === 1;
     return matchesText && (
@@ -709,7 +712,7 @@ export function AdminCatalogPage() {
           </div>
           <div className="table-scroll">
             <table className="data-table compact">
-              <thead><tr><th>Image</th><th>Name</th><th>Type</th><th>Products</th><th>Active</th><th>Featured</th><th>Actions</th></tr></thead>
+              <thead><tr><th>Image</th><th>Name</th><th>Type</th><th>Subcategories</th><th>Products</th><th>Active</th><th>Featured</th><th>Actions</th></tr></thead>
               <tbody>
                 {visibleCategories.map(category => (
                   <tr key={category.id}>
@@ -720,6 +723,7 @@ export function AdminCatalogPage() {
                     </td>
                     <td><strong>{category.name}</strong><br />{category.description || ''}</td>
                     <td>{category.parent_id ? 'Subcategory' : 'Category'}</td>
+                    <td>{Number(category.subcategory_count) || 0}</td>
                     <td>{category.product_count}</td>
                     <td>{Number(category.is_active) === 1 ? 'Active' : 'Inactive'}</td>
                     <td>{Number(category.is_featured) === 1 ? 'Yes' : 'No'}</td>
