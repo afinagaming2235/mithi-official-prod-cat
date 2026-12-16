@@ -1,6 +1,11 @@
 import { useState, useId } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { authApi, cartApi, takePendingCart } from '../api/auth';
+import {
+  authApi,
+  cartApi,
+  readPendingVoucherClaim,
+  takePendingCart,
+} from '../api/auth';
 import Toast from '../components/shared/Toast';
 
 // Images
@@ -102,7 +107,7 @@ export default function LoginPage() {
   const claimParam = searchParams.get('claim') || '';
   const voucherClaimId = /^[1-9]\d*$/.test(claimParam) && Number.isSafeInteger(Number(claimParam))
     ? Number(claimParam)
-    : null;
+    : readPendingVoucherClaim();
 
   /* Login state */
   const [loginEmail, setLoginEmail]       = useState('');

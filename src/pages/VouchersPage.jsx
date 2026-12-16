@@ -2,7 +2,12 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import Navbar from '../components/shared/Navbar';
 import Footer from '../components/shared/Footer';
-import { authApi, checkoutApi } from '../api/auth';
+import {
+  authApi,
+  checkoutApi,
+  clearPendingVoucherClaim,
+  stagePendingVoucherClaim,
+} from '../api/auth';
 
 // Fresh claims key: entries under the old "mithi_vouchers" key were leftover
 // mock vouchers migrated to real coupon codes, so they are dropped once.
@@ -135,15 +140,18 @@ export default function VouchersPage() {
     try {
       const profile = await authApi.profile();
       if (!profile?.user) {
+        stagePendingVoucherClaim(id);
         navigate(`/login?mode=signup&claim=${id}`);
         return;
       }
       const next = [...claims, coupon.code];
       setClaims(next);
       saveClaims(next);
+      clearPendingVoucherClaim();
       setActiveTab('claimed');
     } catch (requestError) {
       if (requestError.status === 401) {
+        stagePendingVoucherClaim(id);
         navigate(`/login?mode=signup&claim=${id}`);
         return;
       }
@@ -163,19 +171,23 @@ export default function VouchersPage() {
 
     const id = Number(pendingClaimId);
     if (!Number.isSafeInteger(id) || id <= 0) {
+      clearPendingVoucherClaim();
       setError('The requested voucher could not be found.');
       return;
     }
     const coupon = catalog.find(item => Number(item.id) === id);
     if (!coupon) {
+      clearPendingVoucherClaim();
       setError('This voucher is no longer available.');
       return;
     }
     if (claims.includes(coupon.code)) {
+      clearPendingVoucherClaim();
       setActiveTab('claimed');
       return;
     }
     if (redeemed.some(item => item.code === coupon.code)) {
+      clearPendingVoucherClaim();
       setActiveTab('spent');
       return;
     }

@@ -5,6 +5,7 @@
 
 const API_BASE = '/api';
 const PENDING_CART_KEY = 'mithi_pending_cart';
+const PENDING_VOUCHER_CLAIM_KEY = 'mithi_pending_voucher_claim';
 
 /* Remember a product a logged-out shopper tried to add, so login can finish the job. */
 export function stagePendingCart(product) {
@@ -28,6 +29,33 @@ export function takePendingCart() {
   } catch {
     return null;
   }
+}
+
+export function stagePendingVoucherClaim(voucherId) {
+  const id = Number(voucherId);
+  if (!Number.isSafeInteger(id) || id <= 0 || typeof window === 'undefined') return;
+  try {
+    window.sessionStorage.setItem(PENDING_VOUCHER_CLAIM_KEY, String(id));
+  } catch { /* session storage unavailable */ }
+}
+
+export function readPendingVoucherClaim() {
+  if (typeof window === 'undefined') return null;
+  try {
+    const value = window.sessionStorage.getItem(PENDING_VOUCHER_CLAIM_KEY) || '';
+    return /^[1-9]\d*$/.test(value) && Number.isSafeInteger(Number(value))
+      ? Number(value)
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+export function clearPendingVoucherClaim() {
+  if (typeof window === 'undefined') return;
+  try {
+    window.sessionStorage.removeItem(PENDING_VOUCHER_CLAIM_KEY);
+  } catch { /* session storage unavailable */ }
 }
 
 async function request(path, { method = 'GET', body, formData, headers } = {}) {
